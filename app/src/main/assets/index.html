@@ -1,0 +1,1312 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>遗失的王国：暗影征途</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101522;color:#f4edcf;font-family:Consolas,"Courier New",monospace;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:18px}
+.wrap{width:min(100%,1000px)}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:clamp(20px,3vw,30px);margin:0;color:#ffd66b;text-shadow:3px 3px #7a3c42;letter-spacing:1px}
+.hud{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}.pill{background:#242e43;border:2px solid #52627c;padding:7px 10px;border-radius:4px}
+canvas{display:block;width:100%;height:auto;touch-action:none;image-rendering:pixelated;border:4px solid #596781;box-shadow:0 10px 35px #0009;background:#17223a}
+.bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;color:#bdc8d8;font-size:13px}
+button{font: bold 13px Consolas,monospace;color:#fff1c2;background:#754b42;border:2px solid #d49a62;padding:9px 13px;cursor:pointer;box-shadow:3px 3px #342a36}button:hover{background:#96624d}button:active{transform:translate(2px,2px);box-shadow:1px 1px #342a36}
+.overlay{z-index:50;position:fixed;inset:0;background:#080d18cc;display:grid;place-items:center;padding:20px}
+.panel{max-width:560px;width:100%;background:#202b40;border:4px solid #d5a45d;padding:25px;box-shadow:10px 10px #080d18;text-align:center}
+.panel h2{color:#ffd66b;font-size:27px;margin:5px 0 12px}.panel p{line-height:1.7;color:#d8dfeb}.panel .big{font-size:14px;color:#fff1c2}
+.hidden{display:none}
+.bagpanel{max-width:760px;width:100%;max-height:86vh;overflow:auto;background:#202b40;border:4px solid #d5a45d;padding:18px;box-shadow:10px 10px #080d18}
+.baghead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.baghead h2{color:#ffd66b;margin:4px 0 12px}
+.bagcols{display:grid;grid-template-columns:1fr 1.3fr;gap:14px}
+.bagsection{background:#172238;border:2px solid #52627c;padding:12px}
+.bagsection h3{margin:0 0 9px;color:#ffd66b;font-size:15px}
+.gearrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;margin:6px 0;background:#293750;border:1px solid #64738b}
+.gearrow small{display:block;color:#bdc8d8;margin-top:3px}
+.gearrow button{white-space:nowrap;padding:6px 9px}
+.bagempty{color:#aebbd0;font-size:13px;padding:12px}
+@media(max-width:600px){.bagcols{grid-template-columns:1fr}.bagpanel{padding:12px}}
+@media(max-width:600px){.hud{font-size:12px;gap:6px}.pill{padding:5px 7px}}
+.touch-controls{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;user-select:none;-webkit-user-select:none;touch-action:none}
+.touch-group{display:flex;gap:8px;align-items:center}
+.touch-controls button{min-width:54px;min-height:52px;padding:10px;font-size:18px;border-radius:9px;touch-action:none;user-select:none;-webkit-user-select:none}
+.touch-controls button.action{min-width:48px;min-height:46px;font-size:14px;background:#354b62;border-color:#8ca3bd}.touch-controls button{touch-action:manipulation}
+.touch-controls button.pressed{background:#d49a62;color:#241b20;transform:translate(2px,2px)}
+@media(min-width:900px){.touch-controls{position:relative;z-index:2;max-width:620px;margin:12px auto 0}}
+@media(max-width:600px){body{padding:8px}.touch-controls{position:relative;z-index:2;gap:5px}.touch-group{gap:5px}.touch-controls button{min-width:44px;min-height:48px;padding:7px}.touch-controls button.action{min-width:42px;font-size:12px}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><h1>⚔ 遗失的王国：暗影征途</h1><div class="hud">
+  <div class="pill" id="level">关卡 1 / 5</div><div class="pill" id="health">生命 ♥♥♥</div><div class="pill" id="coins">金币 0</div><div class="pill" id="goal">目标：找到出口</div><div class="pill" id="gear">装备：无</div>
+ </div></div>
+ <canvas id="game" width="960" height="540" aria-label="像素勇者游戏画面"></canvas>
+ <div class="touch-controls" id="touchControls" aria-label="触屏操作">
+  <div class="touch-group">
+   <button type="button" data-key="ArrowLeft" aria-label="向左">◀</button>
+   <button type="button" data-key="ArrowRight" aria-label="向右">▶</button>
+   <button type="button" data-key="Space" aria-label="跳跃">跳</button>
+  </div>
+  <div class="touch-group">
+   <button type="button" class="action" data-key="KeyK">格挡</button>
+   <button type="button" class="action" data-key="KeyJ">攻击</button>
+   <button type="button" class="action" data-key="KeyE">互动</button>
+   <button type="button" class="action" data-key="KeyQ">药水</button>
+  </div>
+ </div>
+ <div class="bottom"><span>移动：← → / A D　跳跃：空格 / W / ↑　攻击：J　格挡：K（按住，反弹远程攻击）　拾取装备：自动　E：进入场景 / 开箱 / 返回 / 交易　Q：使用治疗药水　怪物进入警戒范围才会攻击　暂停：P</span><span><button id="bagButton">背包 <span id="bagCount">0</span></button> <button id="recover">恢复游戏</button> <button id="restart">重新开始本关</button> <button id="sound">音效：开</button></span><div id="runtimeStatus" style="display:none;color:#ffcc88;margin-top:6px;font-size:12px"></div></div>
+</div>
+<div class="overlay" id="menu"><div class="panel"><div class="big">DARK FANTASY · PIXEL RPG</div><h2>遗失的王国：暗影征途</h2><p>一个衰败王国，五片被诅咒的土地。以佣兵般的身形、厚重盔甲与冷峻怪物美术，踏上黑暗奇幻冒险。</p><p><b>操作</b><br>← → / A D 移动　·　空格跳跃　·　J 攻击<br>探索五片广阔区域，寻找怪物、金币、隐藏高台与旅行商人。靠近商人（画面中有交易招牌）按 E 打开商店，用金币购买装备；击败怪物收集掉落，最终前往远方传送门。</p><button id="start">开始冒险</button></div></div>
+<div class="overlay hidden" id="bagOverlay" style="display:none;visibility:hidden">
+ <div class="bagpanel">
+  <div class="baghead"><h2>🎒 勇者背包</h2><button id="closeBag">关闭 ×</button></div>
+  <p style="color:#bdc8d8;font-size:13px;margin:0 0 12px">装备分为普通、稀有、史诗、传说四种品质；高品质装备拥有更多随机词条。拾取后进入背包，不会自动替换当前装备。选择装备后点击穿戴，武器可随时切换。</p>
+  <div class="bagcols">
+   <section class="bagsection"><h3>当前穿戴</h3><div id="equippedList"></div></section>
+   <section class="bagsection"><h3>背包装备</h3><div id="inventoryList"></div><div style="border-top:1px solid #52627c;margin-top:12px;padding-top:10px"><h3>材料与消耗品</h3><div id="resourceList"></div></div><div style="border-top:1px solid #52627c;margin-top:12px;padding-top:10px"><h3>铁匠铺 · 装备合成</h3><p style="color:#bdc8d8;font-size:12px">消耗3件同品质、同装备部位的装备，合成1件更高品质装备。词条重新随机生成。</p><div id="forgeHint" class="bagempty">收集3件同品质、同部位装备即可合成。</div></div></section>
+  </div>
+ </div>
+</div>
+<div class="overlay hidden" id="shopOverlay">
+ <div class="bagpanel">
+  <div class="baghead"><h2>商旅营地 · 装备交易</h2><button id="closeShop">离开商人 ×</button></div>
+  <p style="color:#bdc8d8;font-size:13px">商人收购金币。购买的装备会直接放入背包，不会自动穿戴。品质与词条随机生成。</p>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 12px;color:#ffd66b"><b id="shopCoins">金币：0</b><span style="color:#bdc8d8;font-size:12px">靠近商人按 E 交易</span></div>
+  <div id="shopList"></div>
+ </div>
+</div>
+<div class="overlay hidden" id="cookOverlay"><div class="bagpanel">
+ <div class="baghead"><h2>营火烹饪</h2><button id="closeCook">离开</button></div>
+ <p style="color:#bdc8d8;font-size:13px">将采集到的作物放入锅中，烹饪成可以携带的料理。料理效果持续一段时间。</p>
+ <div id="cropInventory" style="color:#e7d7b8;margin:10px 0"></div>
+ <div id="recipeList"></div>
+ </div></div>
+<div class="overlay hidden" id="purifyChoice"><div class="panel">
+ <div class="big">REGION RESTORED</div><h2 id="purifyTitle">区域净化完成</h2>
+ <p id="purifyText">遗物已归位，腐化正在消退。你可以继续探索当前区域，也可以启程前往下一张地图。</p>
+ <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+  <button id="stayRegion">留下继续探索</button>
+  <button id="nextRegion">前往下一张地图</button>
+ </div>
+ </div></div>
+<div class="overlay hidden" id="message"><div class="panel"><div class="big" id="msgKicker">关卡完成</div><h2 id="msgTitle">胜利！</h2><p id="msgText"></p><button id="next">继续</button></div></div>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const W=960,H=540,keys={},tapUntil={},ui={level:document.getElementById('level'),health:document.getElementById('health'),coins:document.getElementById('coins'),goal:document.getElementById('goal'),gear:document.getElementById('gear')};
+const levels=[
+ {name:'迷雾森林',sky:'#263e50',far:'#355b55',ground:'#426b4d',accent:'#a7d77c',enemy:'史莱姆',desc:'史莱姆会跳跃追击，注意它落地时的冲击！',kind:'slime'},
+ {name:'熔岩洞窟',sky:'#3b2433',far:'#653b3b',ground:'#553b42',accent:'#ff9b4b',enemy:'火焰兽',desc:'熔岩怪会喷射火球！熔岩怪及其他怪物会发射不同远程弹体；按住 K 正面格挡，可将所有远程攻击反弹回去！',kind:'fire'},
+ {name:'冰雪山谷',sky:'#293e5b',far:'#617c9b',ground:'#8aa7b7',accent:'#d9f5ff',enemy:'冰霜怪',desc:'冰霜怪会制造滑溜的冰面，让你难以停下。',kind:'ice'},
+ {name:'幽暗墓地',sky:'#211f38',far:'#443b60',ground:'#4d4962',accent:'#b49bea',enemy:'幽灵',desc:'幽灵会短暂隐身，再从你附近显形突袭！',kind:'ghost'},
+ {name:'魔王城堡',sky:'#281e32',far:'#583448',ground:'#55404c',accent:'#ff626d',enemy:'暗影魔王',desc:'魔王拥有三阶段攻击：冲锋、火球与跳跃震荡！',kind:'boss'}
+];
+let level=0,player,platforms=[],enemies=[],coins=[],hazards=[],exit,particles=[],lootDrops=[],camera=0,totalCoins=0,paused=false,won=false,sound=true,audioCtx=null,last=0,worldW=1900,merchants=[],activeMerchant=null,shopKeyLatch=false,relics=[],scenes=[],mapPurified=[false,false,false,false,false],sceneMode=false,sceneSnapshot=null,sceneChests=[],scenePotions=[],sceneName='',potionKeyLatch=false,sceneWalls=[],sceneElite=null,sceneKey=false,sceneSwitch=null,sceneGateOpen=false,sceneSecretChest=null,sceneAttackLatch=false,crops=[],cropBag={root:0,herb:0,mushroom:0},foodBuffs={power:0,speed:0,guard:0},activeCook=false,foodInventory=[];
+let equipped={weapon:null,armor:null,boots:null,charm:null},inventory=[],toast='',toastTimer=0;
+const speciesByLevel=[
+ ['绿芽史莱姆','荆棘甲虫','林间蝙蝠'],
+ ['熔岩兽','火焰小鬼','灰烬蝎'],
+ ['冰霜傀儡','雪原狼','寒冰蝠'],
+ ['墓园幽灵','骷髅兵','怨灵'],
+ ['暗影骑士','深渊恶魔','暗影魔王']
+];
+const gearCatalog={
+ '黏液弹跳靴':{slot:'boots',desc:'获得二段跳',color:'#7be08c',ability:'double'},
+ '荆棘护甲':{slot:'armor',desc:'最大生命 +1',color:'#a7d77c',ability:'heart'},
+ '蝙蝠披风':{slot:'charm',desc:'移动速度 +15%',color:'#b49bea',ability:'speed'},
+ '余烬长剑':{slot:'weapon',desc:'攻击伤害 +1、范围 +18',color:'#ff9b4b',ability:'damage'},
+ '火核戒指':{slot:'charm',desc:'攻击附带灼烧爆点',color:'#ff7651',ability:'burn'},
+ '霜纹战靴':{slot:'boots',desc:'免疫冰面减速，跳跃更高',color:'#d9f5ff',ability:'frost'},
+ '寒晶胸甲':{slot:'armor',desc:'受到伤害后短暂无敌延长',color:'#8ed9ed',ability:'guard'},
+ '幽魂斗篷':{slot:'charm',desc:'受伤后短暂隐形',color:'#c1a6f4',ability:'veil'},
+ '骨刃':{slot:'weapon',desc:'攻击伤害 +1',color:'#e4d6b4',ability:'damage'},
+ '魔王冠冕':{slot:'charm',desc:'移动加速、攻击强化',color:'#ff626d',ability:'crown'},
+ '佣兵阔剑':{slot:'weapon',desc:'沉重阔剑，攻击伤害 +2',color:'#c8c8c0',ability:'damage'},
+ '月银弯刀':{slot:'weapon',desc:'轻型弯刀，攻击速度更快',color:'#b7d0d8',ability:'swift'},
+ '守誓者大盾':{slot:'armor',desc:'格挡时更稳固，最大生命 +1',color:'#a6aeb8',ability:'heart'},
+ '游侠锁甲':{slot:'armor',desc:'轻型锁甲，移动速度 +5%',color:'#788e7e',ability:'speed'},
+ '旅团长靴':{slot:'boots',desc:'提升移动速度 +10%',color:'#987b5e',ability:'speed'},
+ '雷纹战靴':{slot:'boots',desc:'跳跃更高，落地迸发雷光',color:'#9b9be0',ability:'frost'},
+ '狼牙护符':{slot:'charm',desc:'攻击伤害 +1，生命低时强化',color:'#c2b08a',ability:'damage'},
+ '太阳圣徽':{slot:'charm',desc:'增加最大生命并强化格挡',color:'#e0b95f',ability:'heart'},
+ '古藤短弓':{slot:'weapon',desc:'森林秘境的远程武器，攻击范围提升',color:'#78b77a',ability:'damage'},
+ '守林者护符':{slot:'charm',desc:'森林守护者的祝福，提升生命恢复',color:'#8bcf86',ability:'heart'},
+ '熔火战斧':{slot:'weapon',desc:'熔岩锻造的重型战斧，攻击伤害提升',color:'#ff8748',ability:'damage'},
+ '霜晶长枪':{slot:'weapon',desc:'寒冰长枪，攻击距离提升',color:'#9bddeb',ability:'damage'},
+ '墓誓长剑':{slot:'weapon',desc:'墓园骑士遗物，攻击伤害提升',color:'#b6a8c9',ability:'damage'},
+ '王室巨剑':{slot:'weapon',desc:'王室秘藏巨剑，攻击伤害大幅提升',color:'#e4c36f',ability:'crown'},
+ '深渊徽记':{slot:'charm',desc:'深渊秘藏徽记，强化攻击与防护',color:'#a58be0',ability:'crown'},
+ '虚空短刃':{slot:'weapon',desc:'迅捷短刃，攻击范围较短但出手更快',color:'#8c76b7',ability:'swift'},
+ '龙鳞甲':{slot:'armor',desc:'厚重龙鳞甲，最大生命 +2',color:'#a65d4c',ability:'heart'},
+ '风行披风':{slot:'charm',desc:'大幅提升移动速度',color:'#6d9eaa',ability:'speed'}
+};
+
+const rarityData={
+ 普通:{color:'#e6e6e6',weight:65,affixes:0,mult:1},
+ 稀有:{color:'#55a9ff',weight:25,affixes:1,mult:1.12},
+ 史诗:{color:'#c184ff',weight:8,affixes:2,mult:1.28},
+ 传说:{color:'#ffad42',weight:2,affixes:3,mult:1.5}
+};
+const affixPool=[
+ {name:'锋锐',desc:'攻击伤害 +1',stat:'damage',value:1},
+ {name:'迅捷',desc:'移动速度 +8%',stat:'speed',value:.08},
+ {name:'坚韧',desc:'最大生命 +1',stat:'health',value:1},
+ {name:'破甲',desc:'攻击范围 +12',stat:'range',value:12},
+ {name:'守护',desc:'格挡成功后获得短暂护盾',stat:'guard',value:1}
+];
+function itemName(item){return typeof item==='string'?item:(item&&item.name)||''}
+function makeItem(name,forceLegendary=false,forcedRarity=null){
+ const roll=Math.random()*100;
+ let rarity=forcedRarity||(forceLegendary?'传说':roll<2?'传说':roll<10?'史诗':roll<35?'稀有':'普通');
+ const data=rarityData[rarity],pool=affixPool.slice(),affixes=[];
+ for(let i=0;i<data.affixes&&pool.length;i++){const index=Math.floor(Math.random()*pool.length);affixes.push(pool.splice(index,1)[0])}
+ return {id:Math.random().toString(36).slice(2),name,rarity,affixes};
+}
+function itemDescription(item){
+ const base=gearCatalog[itemName(item)]?.desc||'';
+ const extra=(item&&item.affixes||[]).map(a=>a.desc);
+ return [base,...extra].filter(Boolean).join('；');
+}
+function hasItemStat(stat){
+ return Object.values(equipped).filter(Boolean).some(item=>(item.affixes||[]).some(a=>a.stat===stat));
+}
+function itemStatTotal(stat){
+ return Object.values(equipped).filter(Boolean).reduce((sum,item)=>sum+(item.affixes||[]).filter(a=>a.stat===stat).reduce((v,a)=>v+a.value,0),0);
+}
+const dropsBySpecies={
+ '绿芽史莱姆':['黏液弹跳靴','荆棘护甲'],
+ '荆棘甲虫':['荆棘护甲','蝙蝠披风'],
+ '林间蝙蝠':['蝙蝠披风','黏液弹跳靴'],
+ '熔岩兽':['余烬长剑','火核戒指'],
+ '火焰小鬼':['火核戒指','余烬长剑'],
+ '灰烬蝎':['余烬长剑','荆棘护甲'],
+ '冰霜傀儡':['寒晶胸甲','霜纹战靴'],
+ '雪原狼':['霜纹战靴','蝙蝠披风'],
+ '寒冰蝠':['寒晶胸甲','霜纹战靴'],
+ '墓园幽灵':['幽魂斗篷','骨刃'],
+ '骷髅兵':['骨刃','荆棘护甲'],
+ '怨灵':['幽魂斗篷','蝙蝠披风'],
+ '暗影骑士':['骨刃','寒晶胸甲'],
+ '深渊恶魔':['余烬长剑','幽魂斗篷'],
+ '暗影魔王':['魔王冠冕','余烬长剑']
+};
+const rand=(a,b)=>a+Math.random()*(b-a);
+function beep(f=440,d=.07,type='square'){if(!sound)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.045,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d)}catch(e){}}
+function reset(){
+ const l=levels[level];worldW=5200;camera=0;paused=false;won=false;activeMerchant=null;
+ player={x:55,y:350,vx:0,vy:0,w:27,h:38,ground:false,face:1,hp:3,maxHp:3,potions:0,inv:0,atk:0,attackAnim:0,attackCd:0,walkPhase:0,coins:0,jumps:0,blocking:false,blockCd:0,blockFlash:0};
+ hazards=[];
+ platforms=[{x:0,y:470,w:worldW,h:70}];
+ // Open-world traversal: long routes, branching ledges, ruins and elevated shortcuts.
+ for(let i=0;i<18;i++){
+   const x=220+i*275, y=315+Math.sin(i*1.7)*82+(i%3)*18;
+   platforms.push({x,y,w:115+(i%3)*35,h:16});
+   if(i%2===0)platforms.push({x:x+105,y:y+82,w:90,h:14});
+ }
+ if(level===1){[560,1420,2380,3460,4520].forEach(x=>hazards.push({x,y:455,w:38,h:15}))}
+ if(level===4){for(let i=0;i<13;i++)hazards.push({x:260+i*365,y:455,w:42,h:15})}
+ enemies=[];const count=level===4?12:13;
+ for(let i=0;i<count;i++){
+   let x=360+i*365+(i%2)*55, boss=level===4&&i>=10;
+   enemies.push({x,y:boss?405:436,vx:0,vy:0,w:boss?46:34,h:boss?55:34,hp:boss?6:2,max:boss?6:2,alive:true,phase:rand(0,2),timer:rand(0,1),hit:0,hidden:false,kbX:0,kbY:0,species:speciesByLevel[level][i%speciesByLevel[level].length],aggro:false,alert:0,aggroRange:level===4&&i>=10?390:310,leashRange:level===4&&i>=10?620:500});
+ }
+ coins=[];for(let i=0;i<68;i++)coins.push({x:120+i*74,y:rand(225,365),got:false});
+ crops=[
+   {x:720,type:'root',harvested:false,regrowAt:0},
+   {x:1840,type:'herb',harvested:false,regrowAt:0},
+   {x:3050,type:'mushroom',harvested:false,regrowAt:0},
+   {x:3740,type:'root',harvested:false,regrowAt:0},
+   {x:4560,type:'herb',harvested:false,regrowAt:0}
+ ];
+ merchants=[
+   {x:920,y:430,w:34,h:40,name:'旅行商人',stock:['旅团长靴','佣兵阔剑','游侠锁甲','狼牙护符']},
+   {x:2580,y:430,w:34,h:40,name:'流浪铁匠',stock:['月银弯刀','雷纹战靴','守誓者大盾','太阳圣徽']},
+   {x:4210,y:430,w:34,h:40,name:'秘境商贩',stock:['虚空短刃','龙鳞甲','风行披风','佣兵阔剑']}
+ ];
+ lootDrops=[];toast='';toastTimer=0;
+ if(itemName(equipped.armor)==='荆棘护甲'||hasItemStat('health'))player.maxHp=4;
+ else player.maxHp=3;
+ player.hp=Math.min(player.hp,player.maxHp);
+  scenes=[
+   {x:420,title:['枯木村落','矿工营地','雪线哨站','荒废墓园','城堡外围'][level],kind:'settlement'},
+   {x:1530,title:['古树遗迹','熔岩工坊','冰封祭所','断裂墓道','骑士庭院'][level],kind:'ruins'},
+   {x:2700,title:['沉没洞穴','熔岩裂谷','寒冰洞窟','地下墓室','深渊裂隙'][level],kind:'cave'},
+   {x:3880,title:['月影神坛','熔火祭坛','霜语圣坛','亡者礼拜堂','王室圣殿'][level],kind:'shrine'}
+ ];
+ const relicNames=[
+   ['古树之心','村落纹章','月光露珠','守林者石片'],
+   ['熔炉核心','余烬徽记','地脉晶石','火山祭片'],
+   ['寒霜晶核','雪狼图腾','冰川符文','霜语圣叶'],
+   ['亡者烛火','墓园钥匙','幽魂残片','安魂圣印'],
+   ['王室徽记','深渊宝石','骑士誓约','暗影王冠']
+ ][level];
+ relics=relicNames.map((name,i)=>({x:[620,1740,2920,4100][i],y:420,name,got:mapPurified[level]}));
+ exit={x:4860,y:380,w:70,h:90};
+ particles=[];updateHud();
+}
+function updateHud(){ui.level.textContent=`关卡 ${level+1} / 5 · ${levels[level].name}`;let max=player.maxHp||3;ui.health.textContent='生命 '+'♥'.repeat(player.hp)+'♡'.repeat(Math.max(0,max-player.hp))+'  药水 '+(player.potions||0)+'  作物 '+Object.values(cropBag).reduce((a,b)=>a+b,0);ui.coins.textContent='金币 '+totalCoins;ui.goal.textContent=level===4?'目标：击败魔王':'目标：找到出口';ui.gear.textContent='装备：'+(Object.values(equipped).filter(Boolean).length?Object.values(equipped).filter(Boolean).map(itemName).join('、'):'无');document.getElementById('bagCount').textContent=inventory.length+Object.values(cropBag).reduce((a,b)=>a+b,0)+(player.potions||0)+foodInventory.length+(sceneKey?1:0);ui.goal.textContent=(sceneMode?'场景探索：寻找宝箱与治疗药水':(mapPurified[level]?'本区域已净化 · 可继续探索':'净化进度 '+(relics.filter(r=>r.got).length)+'/4 · 寻找遗物'))+' · 怪物 '+(enemies?enemies.filter(e=>e.alive).length:0)}
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function poly(points,color){
+ ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+ for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+ ctx.closePath();ctx.fill();
+}
+function text(t,x,y,size=16,color='#fff'){ctx.font=`bold ${size}px Consolas,monospace`;ctx.fillStyle='#172033';ctx.fillText(t,x+2,y+2);ctx.fillStyle=color;ctx.fillText(t,x,y)}
+function drawBackground(){
+ let l=levels[level];rect(0,0,W,H,l.sky);
+ // stars / glow
+ for(let i=0;i<65;i++){let x=(i*137-camera*.15)%(W+30);if(x<0)x+=W;let y=(i*71)%270;rect(x,y,2,2,level===2?'#d8edff':'#d6d7b2')}
+ for(let layer=0;layer<3;layer++){let speed=.18+layer*.17;ctx.fillStyle=layer===0?l.far:layer===1?shade(l.far,-18):shade(l.far,-32);ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W+30;x+=30){let y=300+layer*42+Math.sin((x+camera*speed)*.009+layer)*42+Math.sin(x*.021)*13;ctx.lineTo(x,y)}ctx.lineTo(W,H);ctx.fill()}
+ // decorative trees / crystals / tombs
+ for(let i=0;i<22;i++){let x=((i*123-camera*.55)%(W+100));if(x< -60)x+=W+100;let y=365+(i%3)*20;
+ if(level===0){rect(x+10,y-50,13,55,'#3b493f');rect(x-8,y-75,48,42,'#294c45');rect(x,y-90,28,28,'#355e4c')}
+ else if(level===2){rect(x,y-55,12,60,'#a9c6d4');rect(x-15,y-30,42,18,'#d6f2ff');rect(x+4,y-78,9,25,'#d6f2ff')}
+ else if(level===3){rect(x+7,y-45,20,45,'#39364d');rect(x-2,y-65,38,24,'#5a506a');rect(x+12,y-80,10,18,'#a49ab8')}
+ else {rect(x+10,y-65,16,65,'#3b303c');rect(x-5,y-50,45,18,'#69434b');rect(x+4,y-85,28,25,'#4a3545')}
+ }
+}
+function shade(hex,amt){let n=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,(n>>16)+amt)),g=Math.max(0,Math.min(255,((n>>8)&255)+amt)),b=Math.max(0,Math.min(255,(n&255)+amt));return '#'+(1<<24|r<<16|g<<8|b).toString(16).slice(1)}
+function drawWorld(){
+ if(sceneMode){drawInteriorScene();return}
+ let l=levels[level];
+ platforms.forEach(p=>{rect(p.x-camera,p.y,p.w,p.h,l.ground);rect(p.x-camera,p.y,p.w,5,l.accent);for(let x=0;x<p.w;x+=26)rect(p.x-camera+x,p.y+10,13,3,shade(l.ground,15))});
+ hazards.forEach(h=>{for(let x=0;x<h.w;x+=12){rect(h.x-camera+x,h.y,9,15,'#e95e46');rect(h.x-camera+x+3,h.y-6,4,7,'#ffbd5b')}});
+ coins.forEach(o=>{if(!o.got){let bob=Math.sin(performance.now()/180+o.x)*3;rect(o.x-camera-5,o.y+bob-8,11,16,'#f4b93f');rect(o.x-camera-2,o.y+bob-5,5,10,'#fff0a2')}});
+ // Regrowing harvestable plants.
+ crops.forEach(c=>{
+   if(c.harvested)return;
+   const x=c.x-camera;
+   if(x<-30||x>W+30)return;
+   const colors={root:'#9c7650',herb:'#78a86a',mushroom:'#c77b65'};
+   rect(x-3,445,6,20,'#526b42');rect(x-11,432,10,13,colors[c.type]);rect(x+2,427,11,17,colors[c.type]);
+   rect(x-8,430,4,4,'#d8d29a');text('E采集',x-17,418,9,'#d7e9b7');
+ });
+  // Small explorable sub-scenes within the continuous world map.
+ scenes.forEach((sc,i)=>{
+   const x=sc.x-camera;
+   if(x<-180||x>W+180)return;
+   // landmark sign
+   rect(x+8,405,4,65,'#6d563f');rect(x-35,398,92,22,'#55463b');rect(x-32,401,86,15,'#8a6c4c');
+   text(sc.title,x-28,412,10,'#f1d8a7');text('探索 · E',x-18,438,9,'#ffe2a0');
+   if(sc.kind==='settlement'){
+     rect(x-72,350,46,58,'#55473f');poly([[x-80,352],[x-49,326],[x-18,352]],'#342f32');
+     rect(x+30,365,55,43,'#665044');poly([[x+24,367],[x+57,339],[x+91,367]],'#3b3334');
+     rect(x-57,375,12,18,'#25252a');rect(x+49,380,13,14,'#25252a');
+   }else if(sc.kind==='ruins'){
+     rect(x-75,335,18,75,'#57515a');rect(x-82,328,32,9,'#847568');rect(x+38,350,18,60,'#57515a');rect(x+31,343,32,9,'#847568');
+     rect(x-60,340,100,8,'#6b625a');rect(x-12,370,18,40,'#37333b');
+   }else if(sc.kind==='cave'){
+     poly([[x-85,470],[x-70,390],[x-40,355],[x-5,342],[x+34,360],[x+70,405],[x+85,470]],'#34343d');
+     poly([[x-45,470],[x-37,408],[x-13,385],[x+15,385],[x+42,415],[x+48,470]],'#111923');
+     rect(x-12,430,7,12,levels[level].accent);rect(x+10,438,5,9,levels[level].accent);
+   }else{
+     rect(x-62,395,124,13,'#554b54');rect(x-45,355,13,52,'#7b6b62');rect(x+32,355,13,52,'#7b6b62');
+     poly([[x-53,358],[x-39,328],[x-25,358]],'#88765f');poly([[x+24,358],[x+39,328],[x+53,358]],'#88765f');
+     rect(x-12,365,24,42,'#292633');rect(x-5,375,10,12,levels[level].accent);
+   }
+ });
+ // Collectible relics glow in the world until found.
+ relics.forEach(r=>{
+   if(r.got)return;
+   const x=r.x-camera,y=r.y+Math.sin(performance.now()/220+r.x)*4;
+   rect(x-8,y-8,16,18,'#282535');rect(x-5,y-5,10,12,levels[level].accent);
+   rect(x-2,y-11,4,5,'#fff0b0');text('遗物',x-12,y-17,9,'#ffe6a4');
+ });
+ // The final shrine is the region purification point.
+ const ax=exit.x-camera;
+ rect(ax-12,430,94,40,'#433c47');rect(ax,360,70,72,'#6c5961');
+ poly([[ax-6,365],[ax+35,325],[ax+76,365]],'#8b6e58');
+ rect(ax+20,375,30,46,mapPurified[level]?'#c6a45d':'#514c6b');
+ rect(ax+26,382,18,28,mapPurified[level]?'#fff0ad':'#9a80ce');
+ text(mapPurified[level]?'已净化':'净化祭坛',ax-9,316,11,'#f3d8a0');
+ // portal
+ rect(exit.x-camera,exit.y,exit.w,exit.h,'#453c85');rect(exit.x-camera+7,exit.y+8,exit.w-14,exit.h-8,'#9b78df');rect(exit.x-camera+15,exit.y+15,exit.w-30,exit.h-15,'#25304d');rect(exit.x-camera+22,exit.y+23,8,8,'#d9c5ff');
+ // Merchants are persistent safe-zone NPCs along the route.
+ merchants.forEach(m=>{
+   const mx=m.x-camera,my=m.y;
+   rect(mx+8,my+7,18,27,'#55463c');rect(mx+5,my+1,23,12,'#3d3431');
+   rect(mx+10,my+5,5,3,'#d7b68a');rect(mx+18,my+5,5,3,'#d7b68a');
+   rect(mx+4,my+30,9,9,'#302b2b');rect(mx+21,my+30,9,9,'#302b2b');
+   rect(mx-2,my-5,38,4,'#c49b5c');rect(mx+33,my-24,3,25,'#73583e');rect(mx+35,my-23,34,10,'#806044');text('交易',mx+38,my-15,9,'#ffe2a0');text(m.name+' · E',mx-24,my-13,10,'#ffe2a0');
+ });
+ enemies.forEach(e=>{
+   if(!e.alive)return;
+   const x=Math.round(e.x-camera),y=Math.round(e.y),w=e.w,h=e.h,sp=e.species;
+   const ghost=sp==='墓园幽灵'||sp==='怨灵';
+   const P={
+    '绿芽史莱姆':['#47745a','#a0bd78'],'荆棘甲虫':['#394c37','#9a9b59'],'林间蝙蝠':['#39364d','#9a779f'],
+    '熔岩兽':['#67352f','#d7793e'],'火焰小鬼':['#763b31','#e4a04c'],'灰烬蝎':['#554047','#bd7950'],
+    '冰霜傀儡':['#496b7c','#a7cbd0'],'雪原狼':['#586d78','#c0c9c5'],'寒冰蝠':['#344f68','#9bbbc7'],
+    '墓园幽灵':['#514b69','#aaa1b5'],'骷髅兵':['#817d70','#d0c6a8'],'怨灵':['#40384f','#9380aa'],
+    '暗影骑士':['#3d303b','#a66a70'],'深渊恶魔':['#392b3a','#b34c5b'],'暗影魔王':['#292531','#b15b68']
+   }[sp]||['#514047','#b98b64'];
+   const body=P[0],edge=P[1];
+   ctx.globalAlpha=ghost?.78:1;
+   // Larger, angular silhouettes with restrained palettes and hard pixel highlights.
+   if(sp==='绿芽史莱姆'){
+     poly([[x+3,y+h-2],[x+5,y+15],[x+13,y+8],[x+w-13,y+8],[x+w-5,y+16],[x+w-3,y+h-2]],body);
+     rect(x+9,y+22,3,4,'#d7d0aa');rect(x+w-12,y+22,3,4,'#d7d0aa');rect(x+11,y+23,2,3,'#1e2928');rect(x+w-11,y+23,2,3,'#1e2928');
+   }else if(sp==='荆棘甲虫'||sp==='灰烬蝎'){
+     poly([[x+4,y+h-5],[x+2,y+18],[x+8,y+8],[x+15,y+4],[x+w-13,y+5],[x+w-4,y+15],[x+w-5,y+h-5]],body);
+     poly([[x+7,y+14],[x+14,y+6],[x+w-14,y+7],[x+w-7,y+16],[x+w-14,y+20],[x+12,y+20]],edge);
+     for(let k=0;k<3;k++)poly([[x+9+k*7,y+12],[x+13+k*7,y+3],[x+15+k*7,y+14]],shade(body,18));
+     for(let k=0;k<3;k++){rect(x+7+k*9,y+h-7,3,7,'#282a2b')}
+     if(sp==='灰烬蝎'){poly([[x+w-9,y+17],[x+w+2,y+7],[x+w+5,y-4],[x+w+10,y-6],[x+w+8,y+5],[x+w+1,y+22]],edge);poly([[x+w+6,y-5],[x+w+15,y-10],[x+w+11,y],[x+w+7,y+2]],'#d5a45d')}
+     else{poly([[x+7,y+19],[x-4,y+11],[x+1,y+27]],edge);poly([[x+w-7,y+18],[x+w+4,y+10],[x+w,y+28]],edge)}
+     rect(x+10,y+22,3,4,'#e8d5a0');rect(x+w-13,y+22,3,4,'#e8d5a0');
+   }else if(sp==='林间蝙蝠'||sp==='寒冰蝠'){
+     poly([[x+w/2,y+10],[x+15,y+18],[x+1,y+7],[x+4,y+27],[x+14,y+24],[x+w/2,y+h-3],[x+w-14,y+24],[x+w-4,y+27],[x+w-1,y+7],[x+w-15,y+18]],body);
+     poly([[x+4,y+7],[x+13,y+16],[x+7,y+23]],edge);poly([[x+w-4,y+7],[x+w-13,y+16],[x+w-7,y+23]],edge);
+     poly([[x+w/2-5,y+10],[x+w/2,y+3],[x+w/2+5,y+10],[x+w/2+3,y+25],[x+w/2-3,y+25]],edge);
+     rect(x+w/2-6,y+16,3,3,'#e0c58d');rect(x+w/2+3,y+16,3,3,'#e0c58d');
+   }else if(['熔岩兽','火焰小鬼','深渊恶魔','暗影魔王'].includes(sp)){
+     const boss=sp==='暗影魔王',demon=sp==='深渊恶魔';
+     poly([[x+5,y+h-2],[x+3,y+19],[x+8,y+10],[x+13,y+14],[x+17,y+4],[x+23,y+13],[x+w-9,y+9],[x+w-3,y+22],[x+w-6,y+h-2]],body);
+     poly([[x+7,y+16],[x+13,y+7],[x+17,y+17],[x+24,y+8],[x+w-8,y+16],[x+w-12,y+22]],edge);
+     poly([[x+7,y+8],[x+3,y-3],[x+14,y+5]],boss||demon?'#c7a77b':edge);
+     poly([[x+w-14,y+6],[x+w-4,y-4],[x+w-7,y+12]],boss||demon?'#c7a77b':edge);
+     rect(x+Math.floor(w*.29),y+22,4,3,'#f0c56e');rect(x+Math.floor(w*.67),y+22,4,3,'#f0c56e');
+     rect(x+Math.floor(w*.4),y+31,Math.max(5,w*.2),3,'#1e1b24');
+     rect(x+8,y+h-6,7,6,'#29252b');rect(x+w-15,y+h-6,7,6,'#29252b');
+     if(boss){poly([[x+8,y+2],[x+2,y-13],[x+18,y-3],[x+26,y-15],[x+31,y+2]],'#b99b78');rect(x+Math.floor(w/2)-4,y+27,8,11,'#d5a45d')}
+   }else if(sp==='冰霜傀儡'){
+     poly([[x+8,y+h-2],[x+4,y+20],[x+9,y+9],[x+15,y+13],[x+19,y+2],[x+w-13,y+9],[x+w-5,y+21],[x+w-9,y+h-2]],body);
+     poly([[x+7,y+13],[x+17,y+5],[x+24,y+14],[x+w-8,y+13],[x+w-15,y+23],[x+11,y+23]],edge);
+     rect(x+12,y+22,4,4,'#d9e1cf');rect(x+w-16,y+22,4,4,'#d9e1cf');
+     rect(x+8,y+h-8,7,8,'#283b4b');rect(x+w-15,y+h-8,7,8,'#283b4b');
+   }else if(sp==='雪原狼'){
+     poly([[x+3,y+23],[x+10,y+12],[x+20,y+11],[x+27,y+17],[x+w-12,y+14],[x+w-2,y+20],[x+w-7,y+29],[x+10,y+29]],body);
+     poly([[x+w-17,y+15],[x+w-10,y+4],[x+w-5,y+14],[x+w-1,y+22],[x+w-12,y+24]],edge);
+     poly([[x+w-13,y+7],[x+w-10,y-2],[x+w-5,y+10]],body);rect(x+w-7,y+18,3,3,'#d6b66d');
+     rect(x+9,y+27,5,10,'#34373a');rect(x+23,y+27,5,10,'#34373a');rect(x+35,y+26,5,11,'#34373a');
+   }else if(ghost){
+     poly([[x+7,y+5],[x+14,y+1],[x+w-12,y+3],[x+w-5,y+14],[x+w-7,y+h-12],[x+w-15,y+h-3],[x+w/2,y+h-11],[x+11,y+h-2],[x+4,y+h-13],[x+5,y+17]],body);
+     rect(x+12,y+17,4,6,'#d6cba9');rect(x+w-16,y+17,4,6,'#d6cba9');
+     rect(x+13,y+18,2,4,'#211f2a');rect(x+w-15,y+18,2,4,'#211f2a');
+   }else if(sp==='骷髅兵'||sp==='暗影骑士'){
+     // Skeletal soldier / armored knight with narrow skull and long limbs.
+     rect(x+Math.floor(w/2)-6,y+5,12,13,edge);rect(x+Math.floor(w/2)-7,y+3,14,4,body);
+     rect(x+Math.floor(w/2)-4,y+10,3,4,'#26232a');rect(x+Math.floor(w/2)+2,y+10,3,4,'#26232a');
+     poly([[x+Math.floor(w/2)-8,y+19],[x+Math.floor(w/2)+8,y+19],[x+Math.floor(w/2)+10,y+34],[x+Math.floor(w/2)-9,y+34]],body);
+     rect(x+Math.floor(w/2)-5,y+22,10,2,edge);rect(x+Math.floor(w/2)-4,y+27,8,2,edge);
+     rect(x+Math.floor(w/2)-8,y+34,5,10,'#29272e');rect(x+Math.floor(w/2)+3,y+34,5,10,'#29272e');
+     rect(x+Math.floor(w/2)-13,y+21,5,14,body);rect(x+Math.floor(w/2)+8,y+21,5,14,body);
+     if(sp==='暗影骑士'){poly([[x+4,y+14],[x+12,y+9],[x+16,y+18],[x+8,y+27]],edge);poly([[x+w-4,y+14],[x+w-12,y+9],[x+w-16,y+18],[x+w-8,y+27]],edge);rect(x+Math.floor(w/2)-3,y-5,6,12,'#c6a46f')}
+   }
+   if(e.hit>0)rect(x-3,y-8,w+6,4,'#fff');
+   ctx.globalAlpha=1;rect(x,y-12,w,5,'#28232a');rect(x,y-12,w*(e.hp/e.max),5,'#a94d4d');
+   text(sp,x-8,y-16,10,'#e0d6c1');if(e.alert>0)text('!',x+w/2-2,y-28,13,'#ffd16b');
+ });
+ // projectiles and particles
+ particles.forEach(p=>{rect(p.x-camera,p.y,p.s,p.s,p.color)});
+ // Player sprite: grounded, adult-proportioned dark-fantasy mercenary; no oversized head or cute proportions.
+ let p=player,x=Math.round(p.x-camera),baseY=Math.round(p.y),step=Math.sin(p.walkPhase),y=baseY+(Math.abs(p.vx)>18&&p.ground?Math.round(Math.abs(step)*1.2):0);
+ if(p.inv>0&&Math.floor(p.inv*15)%2===0)ctx.globalAlpha=.4;
+ const armorName=itemName(equipped.armor);
+ const armorTint=armorName==='寒晶胸甲'?'#668f9e':armorName==='荆棘护甲'?'#596b43':armorName?'#76565b':'#35495b';
+ const cloakTint=hasAbility('veil')?'#61516d':'#252a32';
+ // Long weathered cloak and narrow silhouette
+ poly([[x+7,y+12],[x+21,y+12],[x+25,y+35],[x+19,y+38],[x+5,y+35]],cloakTint);
+ // torso, layered leather/plate cuirass
+ poly([[x+8,y+12],[x+11,y+10],[x+20,y+10],[x+23,y+15],[x+21,y+30],[x+8,y+30],[x+6,y+16]],armorTint);
+ rect(x+9,y+16,12,3,shade(armorTint,25));rect(x+10,y+22,10,2,'#b08a59');rect(x+13,y+24,4,4,'#c3a36c');
+ // Armor silhouette changes by equipped chest piece.
+ if(armorName==='荆棘护甲'){
+   poly([[x+6,y+14],[x+10,y+10],[x+13,y+15],[x+10,y+21]],'#78905a');
+   poly([[x+21,y+13],[x+25,y+16],[x+22,y+22],[x+18,y+16]],'#78905a');
+   for(let k=0;k<3;k++)poly([[x+7+k*6,y+13],[x+10+k*6,y+7],[x+12+k*6,y+15]],'#a4a06a');
+ }else if(armorName==='寒晶胸甲'){
+   poly([[x+8,y+13],[x+13,y+11],[x+14,y+20],[x+9,y+24]],'#a8d4d8');
+   poly([[x+20,y+13],[x+15,y+11],[x+14,y+20],[x+20,y+24]],'#a8d4d8');
+   rect(x+13,y+15,3,7,'#e0f0e9');rect(x+11,y+25,7,2,'#7ec1ce');
+ }else if(armorName){
+   rect(x+8,y+13,15,4,'#b58a70');rect(x+10,y+18,11,2,'#d2b18b');
+ }
+ // shoulder plates and bracers
+ poly([[x+5,y+13],[x+10,y+11],[x+12,y+17],[x+7,y+19]],'#8c795f');
+ poly([[x+20,y+12],[x+24,y+14],[x+23,y+20],[x+19,y+18]],'#8c795f');
+ rect(x+5,y+19,4,8,'#55473e');rect(x+21,y+19,4,8,'#55473e');
+ // small head under a closed hood/helmet; adult body proportions
+ rect(x+10,y+3,9,9,'#9a765e');rect(x+8,y+1,13,5,'#252a32');
+ poly([[x+7,y+5],[x+11,y-1],[x+20,y+1],[x+23,y+7],[x+19,y+5],[x+10,y+6]],'#39424a');
+ rect(x+12,y+7,7,2,'#1c252d');rect(x+14,y+7,3,2,'#c5a56e');
+ // legs, split greaves and boots
+ poly([[x+9,y+29],[x+15,y+29],[x+14,y+38],[x+8,y+38]],'#4b4140');
+ poly([[x+16,y+29],[x+22,y+29],[x+23,y+38],[x+17,y+38]],'#514544');
+ rect(x+7,y+36,8,3,'#292a30');rect(x+17,y+36,9,3,'#292a30');
+ rect(x+8+Math.round(step*1.5),y+35,6,2,'#a38a66');rect(x+18-Math.round(step*1.5),y+35,6,2,'#a38a66');
+ const bootName=itemName(equipped.boots);
+ if(bootName==='黏液弹跳靴'){rect(x+6,y+34,9,4,'#659b65');rect(x+17,y+34,9,4,'#659b65');rect(x+8,y+37,5,2,'#a8d88b');rect(x+19,y+37,5,2,'#a8d88b')}
+ else if(bootName==='霜纹战靴'){poly([[x+6,y+33],[x+15,y+33],[x+14,y+39],[x+5,y+39]],'#83b9c6');poly([[x+17,y+33],[x+26,y+33],[x+27,y+39],[x+18,y+39]],'#83b9c6');rect(x+7,y+34,6,2,'#d8edf0');rect(x+19,y+34,6,2,'#d8edf0')}
+ else if(bootName){rect(x+6,y+33,9,5,'#92775a');rect(x+17,y+33,10,5,'#92775a');rect(x+7,y+35,7,2,'#c4a16b');rect(x+18,y+35,7,2,'#c4a16b')}
+ // Charm changes cloak trim and adds a visible worn token.
+ const charmName=itemName(equipped.charm);
+ if(charmName==='蝙蝠披风'||charmName==='幽魂斗篷'){poly([[x+5,y+14],[x+1,y+20],[x+4,y+34],[x+8,y+29]],charmName==='幽魂斗篷'?'#76658f':'#554767');rect(x+5,y+17,3,3,'#c5a56e')}
+ else if(charmName==='魔王冠冕'){rect(x+11,y+3,8,3,'#d4a451');rect(x+13,y,2,3,'#f0cf7c')}
+ // Weapon held in the right/left hand. Each weapon type has a distinct blade silhouette.
+ const weaponName=itemName(equipped.weapon),weaponColor=weaponName==='余烬长剑'?'#d88a4a':weaponName==='骨刃'?'#c7c0a9':weaponName==='魔王冠冕'?'#d8b56c':'#aab5b9';
+ const handX=x+(p.face===1?22:5),handY=y+22;
+ let swing=0;
+ if(p.attackAnim>0){
+   const progress=1-p.attackAnim/.32;
+   // eased sweep: raise the weapon, accelerate through the strike, then recover
+   const eased=progress<.62?(progress/.62)**1.35:1-((1-progress)/.38)**1.1;
+   swing=-1.05+eased*1.65;
+ }else swing=-.92+Math.sin(p.walkPhase)*.08;
+ ctx.save();ctx.translate(handX,handY);ctx.scale(p.face,1);ctx.rotate(swing);
+ // forearm and grip
+ rect(-2,-3,8,6,'#6e5141');rect(3,-2,5,4,'#b28b63');
+ if(weaponName==='余烬长剑'){
+   poly([[7,-3],[27,-4],[37,-1],[27,2],[7,3]],'#c7c8bf');poly([[9,-2],[28,-2],[33,-1],[10,0]],'#f2c18b');
+   rect(5,-5,3,10,'#b66c3e');rect(1,-1,6,3,'#5a433b');
+ }else if(weaponName==='骨刃'){
+   poly([[7,-3],[19,-5],[31,-2],[36,0],[29,3],[17,2],[8,2]],'#d8d0b7');
+   poly([[13,-2],[24,-3],[31,0],[20,1]],'#f1ead6');rect(5,-5,3,10,'#665044');
+ }else{
+   poly([[7,-3],[24,-4],[34,-1],[24,2],[7,3]],weaponColor);rect(6,-5,3,10,'#6e5141');rect(3,-1,8,3,'#b18a61');
+ }
+ ctx.restore();
+ if(p.blocking){
+   let sx=p.face===1?x+24:x-12;
+   poly([[sx+3,y+5],[sx+10,y+9],[sx+10,y+28],[sx+3,y+34],[sx-1,y+27],[sx-1,y+11]],'#9eabb0');
+   poly([[sx+4,y+9],[sx+7,y+12],[sx+7,y+26],[sx+3,y+29],[sx+1,y+24],[sx+1,y+13]],'#405767');
+   rect(sx+3,y+15,3,9,'#c5a56e');
+ }
+ if(p.attackAnim>0){
+   const progress=1-p.attackAnim/.32;
+   if(progress>.18&&progress<.82){
+     ctx.save();ctx.globalAlpha=.62*(1-Math.abs(progress-.5)*1.7);
+     ctx.strokeStyle=weaponName==='余烬长剑'?'#ffb66d':weaponName==='骨刃'?'#e4e0cf':'#d9e2e4';
+     ctx.lineWidth=2;ctx.beginPath();
+     const arcX=x+(p.face===1?20:7),arcY=y+22;
+     ctx.arc(arcX,arcY,29,p.face===1?-1.25:-1.9,p.face===1?.45:1.9,p.face===-1);
+     ctx.stroke();ctx.restore();
+   }
+ }
+ ctx.globalAlpha=1;
+ // level label
+ text(l.name,20,32,18,'#fff0b0');text('✦ '+l.desc,20,55,12,'#d8e4ef');
+}
+function collide(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function hurt(sourceX=null){
+ if(player.inv>0)return;
+ const incomingFromRight=sourceX!==null&&sourceX>(player.x+player.w/2);
+ const incomingFromLeft=sourceX!==null&&sourceX<(player.x+player.w/2);
+ const facingAttacker=(incomingFromRight&&player.face===1)||(incomingFromLeft&&player.face===-1);
+ if(player.blocking&&facingAttacker&&player.blockCd<=0){
+   player.blockCd=.32;player.blockFlash=.16;
+   player.vx=-player.face*65;
+   for(let i=0;i<7;i++)particles.push({x:player.x+player.face*27+rand(-4,5),y:player.y+18+rand(-8,8),vx:player.face*rand(30,120),vy:rand(-100,30),s:3,color:'#bceaff',life:.28});
+   if(hasItemStat('guard'))player.inv=Math.max(player.inv,.45);beep(760,.09,'triangle');return;
+ }
+ if(foodBuffs.guard>0){player.inv=1.1;beep(520,.08,'triangle');return}player.hp--;player.inv=1.25;player.vy=-270;beep(110,.18,'sawtooth');updateHud();
+ if(player.hp<=0){showMessage('旅程暂时结束','勇者倒下了','别灰心！重新挑战这一关，找到怪物的攻击规律。','重试',reset)}
+}
+function hasAbility(a){return Object.values(equipped).some(item=>item&&gearCatalog[itemName(item)]&&gearCatalog[itemName(item)].ability===a)||(a==='guard'&&hasItemStat('guard'))}
+function pFaceForHit(){return player.face}
+function attack(){if(player.attackCd>0)return;if(sceneMode){
+ player.atk=.32;player.attackAnim=.32;player.attackCd=hasAbility('swift')?.27:.42;beep(240,.06);
+ const damage=2+(hasAbility('damage')||hasAbility('crown')?1:0)+itemStatTotal('damage')+(foodBuffs.power>0?1:0);
+ const range=(hasAbility('damage')||hasAbility('crown')?83:65)+itemStatTotal('range');
+ const px=player.x+player.w/2,py=player.y+player.h/2;
+ let landed=false;
+ if(sceneElite&&sceneElite.alive){
+   const ex=sceneElite.x+sceneElite.w/2,ey=sceneElite.y+sceneElite.h/2;
+   const dx=ex-px;
+   if(Math.abs(dx)<=range+sceneElite.w/2+24&&Math.abs(ey-py)<82){
+     sceneElite.hp-=damage;sceneElite.hit=.32;sceneElite.x+=Math.sign(dx||player.face)*12;landed=true;
+     for(let i=0;i<7;i++)particles.push({x:ex+rand(-8,8),y:ey+rand(-12,12),vx:rand(-100,100),vy:rand(-150,10),s:3,color:'#ffd16b',life:.3});
+     if(sceneElite.hp<=0){
+       sceneElite.alive=false;sceneKey=true;totalCoins+=35;refreshBag();
+       toast='精英守卫被击败！获得秘藏宝箱钥匙和35金币';toastTimer=4;beep(980,.2,'triangle');updateHud();
+     }else{toast='命中精英守卫！';toastTimer=1;beep(420,.07)}
+   }
+ }
+ sceneWalls.forEach(w=>{
+   if(w.broken)return;
+   const wx=w.x+w.w/2,wy=w.y+w.h/2,dx=wx-px;
+   if(Math.abs(dx)<=range+w.w/2&&Math.abs(wy-py)<95&&(dx===0||Math.sign(dx)===player.face)){
+     w.hp--;landed=true;
+     for(let i=0;i<7;i++)particles.push({x:w.x+rand(0,w.w),y:w.y+rand(0,w.h),vx:rand(-90,90),vy:rand(-140,-20),s:3,color:'#c7b49b',life:.38});
+     if(w.hp<=0){w.broken=true;toast='隐藏墙壁破开！发现秘密通道';toastTimer=3;beep(840,.15,'triangle')}
+     else{toast='墙壁出现裂痕（'+w.hp+'）';toastTimer=1;beep(300,.05)}
+   }
+ });
+ if(!landed){toast='挥砍未命中：靠近目标并面向它';toastTimer=.8}
+ return;
+}player.atk=.32;player.attackAnim=.32;player.attackCd=hasAbility('swift')?.27:.42;beep(240,.06);let hit=0,range=(hasAbility('damage')||hasAbility('crown')?83:65)+itemStatTotal('range'),damage=(hasAbility('damage')||hasAbility('crown')?2:1)+itemStatTotal('damage')+(foodBuffs.power>0?1:0);
+ enemies.forEach(e=>{if(!e.alive)return;let dx=e.x-player.x;if(Math.abs(dx)<range&&Math.abs(e.y-player.y)<58&&Math.sign(dx)===player.face){e.aggro=true;e.alert=.8;e.hp-=damage;e.hit=.18;e.kbX=pFaceForHit()* (e.species==='暗影魔王'?205:285);e.kbY=-105;hit++;if(e.hp<=0){e.alive=false;totalCoins+=3;
+ let pool=dropsBySpecies[e.species]||['骨刃'];if(Math.random()<.78||e.species==='暗影魔王'){let name=pool[Math.floor(Math.random()*pool.length)],item=makeItem(name,e.species==='暗影魔王');lootDrops.push({x:e.x+e.w/2,y:e.y-8,item,life:18});toast=e.species+' 掉落 '+item.rarity+' '+name+'！';toastTimer=3;beep(900,.13,'triangle')}
+ for(let i=0;i<9;i++)particles.push({x:e.x+rand(0,e.w),y:e.y+rand(0,e.h),vx:rand(-90,90),vy:rand(-170,-20),s:4,color:'#ffd66b',life:.6})}}});if(hit){for(let i=0;i<5;i++)particles.push({x:player.x+player.face*48+rand(-5,5),y:player.y+18+rand(-8,8),vx:player.face*rand(30,100),vy:rand(-100,20),s:3,color:'#fff0a2',life:.22});beep(520,.08,'triangle');if(hasAbility('burn'))particles.push({x:player.x+player.face*48,y:player.y+18,vx:0,vy:0,s:24,color:'#ff8b3d',life:.22})}updateHud()}
+function update(dt){
+ if(paused||!document.getElementById('menu').classList.contains('hidden')||!document.getElementById('message').classList.contains('hidden'))return;
+ if(sceneMode){updateInteriorScene(dt);return}
+ let p=player,l=levels[level];Object.keys(foodBuffs).forEach(k=>foodBuffs[k]=Math.max(0,foodBuffs[k]-dt));p.inv=Math.max(0,p.inv-dt);p.atk=Math.max(0,p.atk-dt);p.attackAnim=Math.max(0,p.attackAnim-dt);p.walkPhase+=Math.abs(p.vx)*dt*.055;p.attackCd=Math.max(0,p.attackCd-dt);p.blockCd=Math.max(0,p.blockCd-dt);p.blockFlash=Math.max(0,p.blockFlash-dt);p.blocking=!!keys.KeyK;
+ let left=keyActive('ArrowLeft')||keyActive('KeyA'),right=keyActive('ArrowRight')||keyActive('KeyD'),jump=keyActive('Space')||keyActive('ArrowUp')||keyActive('KeyW');
+ let speed=235*(hasAbility('speed')||hasAbility('crown')?1.15:1)*(1+itemStatTotal('speed'))*(p.blocking?.58:1);if(left){p.vx=-speed;p.face=-1}else if(right){p.vx=speed;p.face=1}else p.vx*=Math.pow(.001,dt);
+ if(jump&&p.ground){p.vy=hasAbility('frost')?-590:-500;p.ground=false;p.jumps=1;beep(330,.07)}
+ else if(jump&&!p.ground&&hasAbility('double')&&p.jumps<2){p.vy=-470;p.jumps=2;beep(560,.09,'triangle')}
+ p.vy+=1250*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(0,Math.min(worldW-p.w,p.x));
+ p.ground=false;for(let pl of platforms){if(p.x+p.w>pl.x&&p.x<pl.x+pl.w&&p.y+p.h>=pl.y&&p.y+p.h<=pl.y+24&&p.vy>=0){p.y=pl.y-p.h;p.vy=0;p.ground=true;p.jumps=0}}
+ if(p.y>H+100){hurt();p.x=60;p.y=300;p.vy=0}
+ if(keys.KeyJ&&!p.blocking)attack();
+ if(keys.KeyQ&&!potionKeyLatch){potionKeyLatch=true;if((p.potions||0)>0&&p.hp<p.maxHp){p.potions--;p.hp=Math.min(p.maxHp,p.hp+2);p.inv=Math.max(p.inv,.35);toast='使用治疗药水：恢复2点生命';toastTimer=2;beep(660,.15,'sine');updateHud()}else if((p.potions||0)<=0){toast='没有治疗药水';toastTimer=1.5}}
+ if(!keys.KeyQ)potionKeyLatch=false;
+ // Harvest nearby crops with E; depleted plants regrow after 45 seconds.
+ crops.forEach(c=>{
+   if(c.harvested&&Date.now()>=c.regrowAt)c.harvested=false;
+   if(!c.harvested&&Math.abs((p.x+p.w/2)-c.x)<48&&Math.abs(p.y-430)<85&&keys.KeyE&&!shopKeyLatch){
+     shopKeyLatch=true;c.harvested=true;c.regrowAt=Date.now()+45000;cropBag[c.type]++;
+     const cropNames={root:'野根薯',herb:'晨露香草',mushroom:'林地蘑菇'};
+     toast='采集到 '+cropNames[c.type]+'！已放入背包';toastTimer=2.5;beep(720,.1,'triangle');updateHud();refreshBag();
+   }
+ });
+ if(keys.KeyE&&!shopKeyLatch){
+   shopKeyLatch=true;
+   const nearby=merchants.find(m=>Math.abs((p.x+p.w/2)-(m.x+m.w/2))<82&&Math.abs(p.y-m.y)<75);
+   if(nearby)openShop(nearby);
+   else {
+     const scene=scenes.find(sc=>Math.abs((p.x+p.w/2)-sc.x)<78&&Math.abs(p.y-430)<95);
+     if(scene)enterScene(scene);
+     else if(Math.abs((p.x+p.w/2)-(exit.x+exit.w/2))<105&&Math.abs(p.y-exit.y)<125){
+     if(relics.every(r=>r.got))openPurificationChoice();
+     else{toast='祭坛尚未开启：还缺少 '+relics.filter(r=>!r.got).length+' 件遗物';toastTimer=2.5;beep(180,.08)}
+     }
+   }
+ }
+ if(!keys.KeyE)shopKeyLatch=false;
+ relics.forEach(r=>{
+   if(!r.got&&Math.abs((p.x+p.w/2)-r.x)<28&&Math.abs((p.y+p.h/2)-r.y)<42){
+     r.got=true;totalCoins+=8;toast='找到净化遗物：'+r.name+'（+8金币）';toastTimer=3;
+     beep(920,.13,'triangle');updateHud();
+   }
+ });
+ coins.forEach(o=>{if(!o.got&&Math.abs((p.x+p.w/2)-o.x)<23&&Math.abs((p.y+p.h/2)-o.y)<28){o.got=true;totalCoins++;beep(780,.06,'triangle');updateHud()}});
+ hazards.forEach(h=>{if(collide(p,h))hurt()});
+ lootDrops.forEach(d=>{if(!d.got&&collide(p,{x:d.x-10,y:d.y-12,w:20,h:24})){d.got=true;const item=d.item||makeItem(d.name);inventory.push(item);
+ toast='获得 '+item.rarity+' '+item.name+'！已放入背包';toastTimer=3;beep(1040,.16,'triangle');updateHud()}});
+ lootDrops=lootDrops.filter(d=>!d.got&&(d.life-=dt)>0);toastTimer=Math.max(0,toastTimer-dt);
+ enemies.forEach(e=>{
+ if(!e.alive)return;
+ e.hit=Math.max(0,e.hit-dt);e.phase+=dt;e.alert=Math.max(0,(e.alert||0)-dt);
+ const dxToPlayer=Math.abs((p.x+p.w/2)-(e.x+e.w/2));
+ const dyToPlayer=Math.abs((p.y+p.h/2)-(e.y+e.h/2));
+ // Neutral monsters sleep/patrol in place. They notice the hero only at close range.
+ if(!e.aggro){
+   if(dxToPlayer<=(e.aggroRange||310)&&dyToPlayer<155){e.aggro=true;e.alert=.8;e.timer=Math.max(e.timer||0,.35)}
+   else return;
+ }
+ // Enemies lose interest only after the player has escaped well beyond their leash radius.
+ if(dxToPlayer>(e.leashRange||500)||dyToPlayer>260){
+   e.aggro=false;e.alert=0;e.vx=0;e.vy=0;e.hidden=false;
+   return;
+ }
+ e.timer-=dt;
+ if(l.kind==='slime'){if(e.timer<=0){e.vy=-300;e.timer=1.25}e.vy+=850*dt;e.y+=e.vy*dt;if(e.y>436){e.y=436;e.vy=0}e.x+=Math.sign(p.x-e.x)*55*dt}
+ if(l.kind==='fire'){if(e.timer<=0){
+   const shotColors={'熔岩兽':'#ff7a32','火焰小鬼':'#ffd04d','灰烬蝎':'#c65b45'};
+   const shotSizes={'熔岩兽':14,'火焰小鬼':10,'灰烬蝎':12};
+   particles.push({x:e.x+(p.x>e.x?e.w-2:-8),y:e.y+12,vx:Math.sign(p.x-e.x)*260,vy:e.species==='火焰小鬼'?-28:0,s:shotSizes[e.species]||12,color:shotColors[e.species]||'#ff8b3d',life:2.4,fireball:true,hostile:true,sourceSpecies:e.species});
+   e.timer=e.species==='火焰小鬼'?1.8:2.1;
+ }}
+ if(l.kind==='ice'){e.x+=Math.sign(p.x-e.x)*35*dt;if(Math.abs(p.x-e.x)<230&&Math.floor(e.phase*1.1)%3===0&&!hasAbility('frost')){p.vx*=.94}}
+ if(l.kind==='ghost'){e.hidden=(e.timer<.55);if(e.timer<=0){e.x=p.x+(p.x>e.x?-95:95);e.timer=1.8} }
+ if(l.kind==='boss'){let stage=e.hp<=2?2:e.hp<=4?1:0;if(e.timer<=0){e.timer=stage===2?.65:1.15;if(stage===0)e.vx=Math.sign(p.x-e.x)*190;else if(stage===1)particles.push({x:e.x,y:e.y+15,vx:Math.sign(p.x-e.x)*220,vy:-90,s:14,color:'#ff775e',life:2,fireball:true,hostile:true});else e.vy=-350}e.x+=e.vx*dt;e.vx*=Math.pow(.05,dt);e.vy+=950*dt;e.y+=e.vy*dt;if(e.y>415){e.y=415;e.vy=0}}
+ // Sword hits push enemies away from the hero; the impulse eases out naturally.
+ e.x+=e.kbX*dt;e.kbX*=Math.pow(.025,dt);
+ e.y+=e.kbY*dt;e.kbY+=620*dt;
+ const enemyFloor=e.h>40?415:436;
+ if(e.y>enemyFloor){e.y=enemyFloor;e.kbY=0}
+ e.x=Math.max(0,Math.min(worldW-e.w,e.x));
+ if(collide(p,e))hurt(e.x+e.w/2);
+ });
+ particles.forEach(q=>{
+ q.x+=q.vx*dt;q.y+=(q.vy||0)*dt;
+ // A correctly-facing shield reflects every hostile ranged projectile back toward enemies.
+ if(q.hostile&&!q.reflected&&collide(p,{x:q.x,y:q.y,w:q.s,h:q.s})){
+   const incomingFromRight=(q.vx<0)||(q.x+q.s/2>p.x+p.w/2);
+   const incomingFromLeft=(q.vx>0)||(q.x+q.s/2<p.x+p.w/2);
+   const facingProjectile=(incomingFromRight&&p.face===1)||(incomingFromLeft&&p.face===-1);
+   if(p.blocking&&facingProjectile){
+     q.reflected=true;q.hostile=false;q.vx=p.face*430;q.vy=-35;q.color='#fff0a2';q.life=2.4;q.s=Math.max(10,q.s);
+     q.x=p.x+p.w/2+p.face*24;q.y=p.y+15;
+     beep(920,.13,'triangle');
+     for(let i=0;i<8;i++)particles.push({x:q.x+rand(-5,5),y:q.y+rand(-5,5),vx:rand(-80,80),vy:rand(-100,40),s:3,color:'#ffe8a0',life:.25});
+   }else{
+     hurt(q.x+q.s/2);q.life=0;
+   }
+ }
+ if(q.reflected){
+   for(const e of enemies){
+     if(!e.alive)continue;
+     if(collide({x:q.x,y:q.y,w:q.s,h:q.s},e)){
+       e.hp-=2;e.hit=.22;e.kbX=p.face*230;e.kbY=-90;q.life=0;
+       beep(610,.09,'triangle');
+       if(e.hp<=0){
+         e.alive=false;totalCoins+=3;
+         const pool=dropsBySpecies[e.species]||['骨刃'];
+         if(Math.random()<.78||e.species==='暗影魔王'){
+           const name=pool[Math.floor(Math.random()*pool.length)],item=makeItem(name,e.species==='暗影魔王');
+           lootDrops.push({x:e.x+e.w/2,y:e.y-8,item,life:18});
+           toast=e.species+' 被反弹弹体击败，掉落 '+item.rarity+' '+name+'！';toastTimer=3;
+         }
+         updateHud();
+       }
+       break;
+     }
+   }
+ }
+ q.life-=dt;
+});
+particles=particles.filter(q=>q.life>0);
+ if(enemies.every(e=>!e.alive)&&level===4){showMessage('王国重获自由','魔王已被击败！','你收集了 '+totalCoins+' 枚金币。遗失的王国迎来了新的黎明！','再玩一次',()=>{level=0;totalCoins=0;reset();document.getElementById('message').classList.add('hidden')});return}
+  camera=Math.max(0,Math.min(worldW-W,p.x-W*.38));
+ updateHud();
+}
+function showMessage(k,t,body,btn,fn){paused=true;document.getElementById('msgKicker').textContent=k;document.getElementById('msgTitle').textContent=t;document.getElementById('msgText').textContent=body;document.getElementById('next').textContent=btn;document.getElementById('message').classList.remove('hidden');document.getElementById('next').onclick=()=>{document.getElementById('message').classList.add('hidden');paused=false;fn()}}
+
+const slotNames={weapon:'武器',armor:'护甲',boots:'靴子',charm:'饰品'};
+
+const rarityNext={普通:'稀有',稀有:'史诗',史诗:'传说'};
+function mergeCandidates(item){
+ const name=itemName(item),slot=gearCatalog[name]?.slot,rarity=item.rarity||'普通';
+ return inventory.filter(x=>x.rarity===rarity&&gearCatalog[itemName(x)]?.slot===slot);
+}
+function mergeItem(index){
+ const selected=inventory[index];if(!selected)return;
+ const rarity=selected.rarity||'普通',next=rarityNext[rarity];
+ if(!next){toast='传说装备已是最高品质';toastTimer=2;return}
+ const group=mergeCandidates(selected);
+ if(group.length<3){toast='需要3件同品质、同部位装备';toastTimer=2;return}
+ let removed=0;
+ for(let i=inventory.length-1;i>=0&&removed<3;i--){
+   const it=inventory[i];
+   if(it.rarity===rarity&&gearCatalog[itemName(it)]?.slot===gearCatalog[itemName(selected)].slot){inventory.splice(i,1);removed++}
+ }
+ const result=makeItem(itemName(selected),false,next);
+ inventory.push(result);
+ toast='合成成功！获得 '+next+' '+result.name+'！';toastTimer=3;beep(1040,.2,'triangle');
+ updateHud();refreshBag();
+}
+
+function refreshResourceBag(){
+ const el=document.getElementById('resourceList');
+ if(!el)return;
+ const names={root:'野根薯',herb:'晨露香草',mushroom:'林地蘑菇'};
+ const rows=[];
+ Object.keys(cropBag).forEach(k=>{if(cropBag[k]>0)rows.push({name:names[k],count:cropBag[k],kind:'作物'})});
+ if((player.potions||0)>0)rows.push({name:'治疗药水',count:player.potions,kind:'消耗品',desc:'使用后恢复2点生命'});
+ if(sceneKey)rows.push({name:'秘藏宝箱钥匙',count:1,kind:'任务物品'});
+ if(foodInventory){
+   foodInventory.forEach((f,i)=>rows.push({name:f.name,count:1,kind:'料理',desc:f.desc,index:i}));
+ }
+ el.innerHTML=rows.length?rows.map(r=>`<div class="gearrow"><div><b>${r.name} × ${r.count}</b><small>${r.kind}${r.desc?' · '+r.desc:''}</small></div>${r.kind==='料理'?`<button data-usefood="${r.index}">食用</button>`:''}</div>`).join(''):'<div class="bagempty">暂时没有材料或消耗品。探索地图采集作物、药水和钥匙。</div>';
+}
+function refreshBag(){
+ refreshResourceBag();
+ const eq=document.getElementById('equippedList'),inv=document.getElementById('inventoryList');
+ eq.innerHTML=Object.keys(slotNames).map(slot=>{
+   const name=equipped[slot];
+   return `<div class="gearrow"><div><b>${slotNames[slot]}</b><small>${name?`<span style="color:${rarityData[name.rarity||'普通'].color}">${name.rarity||'普通'} · ${itemName(name)}</span><br>${itemDescription(name)}`:'未装备'}</small></div>${name?`<button data-unequip="${slot}">卸下</button>`:''}</div>`;
+ }).join('');
+ const forgeHint=document.getElementById('forgeHint');
+ if(forgeHint){const counts={};inventory.forEach(it=>{const key=(it.rarity||'普通')+'-'+gearCatalog[itemName(it)]?.slot;counts[key]=(counts[key]||0)+1});const ready=Object.entries(counts).filter(([k,v])=>v>=3&&k.split('-')[0]!=='传说');forgeHint.textContent=ready.length?'可合成：'+ready.map(([k,v])=>k.replace('-',' · ')+' × '+v).join('；'):'收集3件同品质、同部位装备即可合成。'}
+ if(!inventory.length){inv.innerHTML='<div class="bagempty">背包暂时空空的。击败怪物收集掉落装备吧！</div>'}
+ else inv.innerHTML=inventory.map((item,i)=>{
+   const name=itemName(item),g=gearCatalog[name]||{slot:item.slot||'weapon',desc:'未知装备',color:'#c8c8c0',ability:null},rarity=item.rarity||'普通';
+   const active=equipped[g.slot]&&equipped[g.slot].id===item.id;
+   const mergeCount=mergeCandidates(item).length,canMerge=!!rarityNext[rarity]&&mergeCount>=3;
+   return `<div class="gearrow"><div><b style="color:${rarityData[rarity].color}">【${rarity}】${name}</b><small>${slotNames[g.slot]||'装备'} · ${itemDescription(item)}${canMerge?`<br><span style="color:#ffd66b">可合成 ${rarityNext[rarity]}</span>`:''}</small></div><span><button data-equip="${i}" ${active?'disabled':''}>${active?'已穿戴':'穿戴'}</button>${canMerge?` <button data-merge="${i}">合成</button>`:''}</span></div>`;
+ }).join('');
+}
+function openBag(){
+ const el=document.getElementById('bagOverlay');
+ try{refreshBag()}catch(err){console.error('背包刷新异常，使用安全显示：',err);
+   const inv=document.getElementById('inventoryList');
+   if(inv)inv.innerHTML=inventory.map((it,i)=>`<div class="gearrow"><div><b>${itemName(it)||'未知装备'}</b><small>${it.rarity||'普通'}</small></div><button data-equip="${i}">穿戴</button></div>`).join('');
+ }
+ paused=true;
+ el.style.position='fixed';el.style.inset='0';el.style.zIndex='10000';
+ el.style.display='flex';el.style.visibility='visible';el.classList.remove('hidden');
+}
+function closeBag(){
+ const el=document.getElementById('bagOverlay');
+ el.classList.add('hidden');el.style.display='none';el.style.visibility='hidden';
+ paused=false;
+}
+const bagButton=document.getElementById('bagButton');
+bagButton.addEventListener('click',e=>{
+ e.preventDefault();e.stopPropagation();
+ const overlay=document.getElementById('bagOverlay');
+ if(overlay.classList.contains('hidden'))openBag();
+});
+
+document.getElementById('closeBag').addEventListener('click',closeBag);
+document.addEventListener('keydown',e=>{
+ if(e.code==='KeyB'&&!e.repeat&&!document.getElementById('menu').classList.contains('hidden'))return;
+ if(e.code==='KeyB'&&!e.repeat){
+   const el=document.getElementById('bagOverlay');
+   if(el.classList.contains('hidden'))openBag();else closeBag();
+ }
+});
+document.getElementById('bagOverlay').addEventListener('click',e=>{if(e.target.id==='bagOverlay')closeBag()});
+document.getElementById('bagOverlay').addEventListener('click',e=>{
+ const foodButton=e.target.closest('[data-usefood]');
+ if(foodButton){
+   const i=Number(foodButton.dataset.usefood),meal=foodInventory[i];if(!meal)return;
+   if(meal.effect==='power'){player.hp=Math.min(player.maxHp,player.hp+2);foodBuffs.power=60}
+   if(meal.effect==='speed'){player.hp=Math.min(player.maxHp,player.hp+1);foodBuffs.speed=60}
+   if(meal.effect==='guard'){player.hp=Math.min(player.maxHp,player.hp+1);foodBuffs.guard=60}
+   foodInventory.splice(i,1);toast='已食用 '+meal.name+'：'+meal.desc;toastTimer=3;updateHud();refreshBag();return;
+ }
+ const equipButton=e.target.closest('[data-equip]');
+ const mergeButton=e.target.closest('[data-merge]');
+ const removeButton=e.target.closest('[data-unequip]');
+ if(mergeButton){mergeItem(Number(mergeButton.dataset.merge));return}
+ if(equipButton){
+   const idx=Number(equipButton.dataset.equip),item=inventory[idx];
+   if(!item)return;
+   const name=itemName(item),slot=gearCatalog[name].slot,previous=equipped[slot];
+   equipped[slot]=item;
+   if(previous){inventory[idx]=previous}else inventory.splice(idx,1);
+   if(slot==='armor'){
+     player.maxHp=(hasAbility('heart')?4:3)+itemStatTotal('health');
+     player.hp=Math.min(player.maxHp,player.hp+(player.maxHp>3?1:0));
+   }
+   toast='已穿戴 '+(item.rarity||'普通')+' '+name+'：'+itemDescription(item);toastTimer=2.5;beep(700,.1,'triangle');
+   updateHud();refreshBag();
+ }
+ if(removeButton){
+   const slot=removeButton.dataset.unequip,name=equipped[slot];
+   if(name){inventory.push(name);equipped[slot]=null}
+   if(slot==='armor'){player.maxHp=(hasAbility('heart')?4:3)+itemStatTotal('health');player.hp=Math.min(player.hp,player.maxHp)}
+   updateHud();refreshBag();
+ }
+});
+
+
+function openPurificationChoice(){
+ paused=true;
+ const title=document.getElementById('purifyTitle'),body=document.getElementById('purifyText'),next=document.getElementById('nextRegion');
+ mapPurified[level]=true;
+ title.textContent=levels[level].name+' · 净化完成';
+ body.textContent='四件区域遗物已经归位，腐化之力消退。你可以留下继续探索、寻找装备和商人，也可以前往下一张地图。';
+ next.textContent=level<4?'前往下一张地图':'完成旅程';
+ document.getElementById('purifyChoice').classList.remove('hidden');
+ updateHud();
+}
+document.getElementById('stayRegion').addEventListener('click',()=>{
+ document.getElementById('purifyChoice').classList.add('hidden');paused=false;
+ toast='你选择留在 '+levels[level].name+' 继续探索';toastTimer=3;
+});
+document.getElementById('nextRegion').addEventListener('click',()=>{
+ document.getElementById('purifyChoice').classList.add('hidden');
+ if(level<4){level++;reset();toast='抵达新区域：'+levels[level].name;toastTimer=3}
+ else{paused=false;showMessage('旅程完成','五片土地已被净化','你完成了王国的净化。仍可留在当前区域继续探索。','继续探索',()=>{})}
+});
+
+
+const recipes=[
+ {id:'stew',name:'根薯炖肉汤',needs:{root:2,herb:1},desc:'立即恢复2点生命，并获得力量：攻击伤害+1，持续60秒',effect:'power'},
+ {id:'tea',name:'晨露草药茶',needs:{herb:2},desc:'恢复1点生命，移动速度+22%，持续60秒',effect:'speed'},
+ {id:'roast',name:'蘑菇烤串',needs:{mushroom:2,root:1},desc:'恢复1点生命，获得坚韧护体，持续60秒',effect:'guard'}
+];
+function openCook(){
+ paused=true;activeCook=true;refreshCook();
+ document.getElementById('cookOverlay').classList.remove('hidden');
+}
+function closeCook(){
+ document.getElementById('cookOverlay').classList.add('hidden');activeCook=false;paused=false;
+}
+function refreshCook(){
+ const names={root:'野根薯',herb:'晨露香草',mushroom:'林地蘑菇'};
+ document.getElementById('cropInventory').innerHTML='作物库存：'+Object.keys(cropBag).map(k=>names[k]+' × '+cropBag[k]).join('　');
+ document.getElementById('recipeList').innerHTML=recipes.map(r=>{
+   const enough=Object.entries(r.needs).every(([k,v])=>cropBag[k]>=v);
+   const need=Object.entries(r.needs).map(([k,v])=>names[k]+' × '+v).join(' + ');
+   return `<div class="gearrow"><div><b>${r.name}</b><small>${need}<br>${r.desc}</small></div><button data-cook="${r.id}" ${enough?'':'disabled'}>烹饪</button></div>`;
+ }).join('');
+}
+document.getElementById('closeCook').addEventListener('click',closeCook);
+document.getElementById('cookOverlay').addEventListener('click',e=>{
+ const b=e.target.closest('[data-cook]');if(!b)return;
+ const r=recipes.find(x=>x.id===b.dataset.cook);if(!r)return;
+ if(!Object.entries(r.needs).every(([k,v])=>cropBag[k]>=v))return;
+ Object.entries(r.needs).forEach(([k,v])=>cropBag[k]-=v);
+ const foodEffects={
+   stew:{name:'根薯炖肉汤',desc:'恢复2点生命；攻击伤害+1，持续60秒',effect:'power'},
+   tea:{name:'晨露草药茶',desc:'恢复1点生命；移动速度+22%，持续60秒',effect:'speed'},
+   roast:{name:'蘑菇烤串',desc:'恢复1点生命；获得坚韧护体，持续60秒',effect:'guard'}
+ };
+ const meal=foodEffects[r.id];foodInventory.push({name:meal.name,desc:meal.desc,effect:meal.effect});
+ toast='烹饪完成：'+r.name+'，已放入背包';toastTimer=3;beep(880,.16,'triangle');updateHud();refreshCook();refreshBag();
+});
+const merchantPrices={
+ '旅团长靴':95,'佣兵阔剑':180,'游侠锁甲':145,'狼牙护符':125,
+ '月银弯刀':210,'雷纹战靴':165,'守誓者大盾':230,'太阳圣徽':260,
+ '虚空短刃':280,'龙鳞甲':360,'风行披风':240
+};
+function openShop(m){
+ activeMerchant=m;paused=true;refreshShop();
+ document.getElementById('shopOverlay').classList.remove('hidden');
+}
+function closeShop(){
+ document.getElementById('shopOverlay').classList.add('hidden');activeMerchant=null;paused=false;
+}
+function refreshShop(){
+ if(!activeMerchant)return;
+ document.getElementById('shopCoins').textContent='金币：'+totalCoins;
+ document.getElementById('shopList').innerHTML=activeMerchant.stock.map(name=>{
+   const price=merchantPrices[name]||150,g=gearCatalog[name];
+   return `<div class="gearrow"><div><b style="color:${g.color}">${name}</b><small>${slotNames[g.slot]} · ${g.desc}</small></div><button data-buy="${name}" ${totalCoins<price?'disabled':''}>购买 · ${price} 金币</button></div>`;
+ }).join('');
+}
+document.getElementById('closeShop').addEventListener('click',closeShop);
+document.getElementById('shopOverlay').addEventListener('click',e=>{if(e.target.id==='shopOverlay')closeShop()});
+document.getElementById('shopOverlay').addEventListener('click',e=>{
+ const b=e.target.closest('[data-buy]');if(!b||!activeMerchant)return;
+ const name=b.dataset.buy,price=merchantPrices[name]||150;
+ if(totalCoins<price){toast='金币不足';toastTimer=2;return}
+ if(!activeMerchant.stock.includes(name))return;
+ totalCoins-=price;inventory.push(makeItem(name));
+ toast='购买成功：'+name+' 已放入背包';toastTimer=2.5;beep(820,.12,'triangle');
+ updateHud();refreshShop();
+});
+
+
+const bonusGearByLevel=[
+ ['古藤短弓','守林者护符','荆棘护甲'],
+ ['熔火战斧','火核戒指','余烬长剑'],
+ ['霜晶长枪','寒晶胸甲','霜纹战靴'],
+ ['墓誓长剑','幽魂斗篷','骨刃'],
+ ['王室巨剑','深渊徽记','魔王冠冕']
+];
+function enterScene(sc){
+ sceneSnapshot={worldW,camera,platforms,enemies,coins,hazards,exit,particles,lootDrops,merchants,relics,scenes,playerX:player.x,playerY:player.y,playerVx:player.vx,playerVy:player.vy};
+ sceneMode=true;sceneName=sc.title;worldW=920;camera=0;
+ platforms=[{x:0,y:470,w:920,h:70},{x:190,y:365,w:125,h:14},{x:410,y:310,w:120,h:14},{x:635,y:370,w:135,h:14}];
+ enemies=[];coins=[];hazards=[];lootDrops=[];particles=[];merchants=[];relics=[];scenes=[];exit={x:25,y:390,w:42,h:80};
+ player.x=180;player.y=420;player.vx=0;player.vy=0;player.ground=false;
+ sceneChests=[
+  {x:260,y:330,opened:false,reward:'补给宝箱',kind:'supply',index:0},
+  {x:510,y:275,opened:false,reward:'区域装备宝箱',kind:'gear',index:1},
+  {x:735,y:330,opened:false,reward:'精英秘藏宝箱',kind:'locked',index:2}
+ ];
+ scenePotions=[
+  {x:350,y:420,got:false},
+  {x:680,y:335,got:false}
+ ];
+ // A breakable secret wall, a lever puzzle, and a local elite guardian.
+ sceneWalls=[{x:835,y:360,w:38,h:110,hp:3,hidden:true,broken:false}];
+ sceneElite={x:610,y:420,w:38,h:44,hp:3,maxHp:3,alive:true,hit:0,attackCd:1.2,face:-1};
+ sceneKey=false;sceneSwitch={x:445,y:420,used:false};sceneGateOpen=false;shopKeyLatch=true;cookKeyLatch=true;
+ sceneSecretChest={x:875,y:330,opened:false};
+ toast='进入 '+sceneName+'：探索场景，寻找宝箱和治疗药水';toastTimer=4;
+ updateHud();
+}
+function leaveScene(){
+ if(!sceneMode||!sceneSnapshot)return;
+ const z=sceneSnapshot;
+ worldW=z.worldW;camera=z.camera;platforms=z.platforms;enemies=z.enemies;coins=z.coins;hazards=z.hazards;exit=z.exit;particles=z.particles;lootDrops=z.lootDrops;merchants=z.merchants;relics=z.relics;scenes=z.scenes;
+ player.x=z.playerX;player.y=z.playerY;player.vx=0;player.vy=0;player.ground=false;
+ sceneMode=false;sceneSnapshot=null;sceneChests=[];scenePotions=[];sceneWalls=[];sceneElite=null;sceneKey=false;sceneSwitch=null;sceneGateOpen=false;sceneSecretChest=null;
+ toast='已返回 '+levels[level].name+' 主地图';toastTimer=2.5;updateHud();
+}
+const sceneChestLoot=[
+ // Forest: healing and nature gear.
+ [
+  {type:'supply',crop:'herb',amount:2,potions:1,coins:12,name:'林地补给'},
+  {type:'gear',item:'古藤短弓',rarity:'稀有',coins:18,name:'游侠遗物'},
+  {type:'gear',item:'守林者护符',rarity:'史诗',coins:25,name:'古树秘藏'}
+ ],
+ // Lava: fire-resistant supplies and ember weapons.
+ [
+  {type:'supply',crop:'root',amount:2,potions:1,coins:18,name:'熔岩补给'},
+  {type:'gear',item:'熔火战斧',rarity:'稀有',coins:25,name:'熔炉战利品'},
+  {type:'gear',item:'火核戒指',rarity:'史诗',coins:35,name:'余烬秘藏'}
+ ],
+ // Ice: restorative herbs and frost equipment.
+ [
+  {type:'supply',crop:'herb',amount:2,potions:2,coins:20,name:'雪原补给'},
+  {type:'gear',item:'霜晶长枪',rarity:'稀有',coins:28,name:'冰封武库'},
+  {type:'gear',item:'寒晶胸甲',rarity:'史诗',coins:38,name:'霜巨人秘藏'}
+ ],
+ // Graveyard: mushrooms, ghostly cloak and bone weapon.
+ [
+  {type:'supply',crop:'mushroom',amount:2,potions:1,coins:22,name:'墓园祭品'},
+  {type:'gear',item:'墓誓长剑',rarity:'稀有',coins:30,name:'骑士遗物'},
+  {type:'gear',item:'幽魂斗篷',rarity:'史诗',coins:42,name:'亡灵秘藏'}
+ ],
+ // Castle: high-value supplies and royal relics.
+ [
+  {type:'supply',crop:'root',amount:2,potions:2,coins:35,name:'王室补给'},
+  {type:'gear',item:'王室巨剑',rarity:'稀有',coins:45,name:'王家军械库'},
+  {type:'gear',item:'深渊徽记',rarity:'史诗',coins:60,name:'王座秘藏'}
+ ]
+];
+function openSceneChest(chest){
+ if(chest.opened)return;
+ if(chest.kind==='locked'&&!sceneKey){toast='精英秘藏宝箱上锁：击败精英守卫取得钥匙';toastTimer=2.5;beep(180,.08);return}
+ if(chest.kind==='locked')sceneKey=false;
+ chest.opened=true;
+ const biome=sceneChestLoot[Math.max(0,Math.min(sceneChestLoot.length-1,level))];
+ const reward=biome[chest.index??0];
+ if(reward.type==='supply'){
+   cropBag[reward.crop]=(cropBag[reward.crop]||0)+reward.amount;
+   player.potions=(player.potions||0)+reward.potions;
+   totalCoins+=reward.coins;
+   const cropNames={root:'野根薯',herb:'晨露香草',mushroom:'林地蘑菇'};
+   toast=reward.name+'：'+cropNames[reward.crop]+' ×'+reward.amount+'、药水 ×'+reward.potions+'、金币 ×'+reward.coins;
+   beep(780,.16,'triangle');
+ }else{
+   const item=makeItem(reward.item,false,reward.rarity);
+   inventory.push(item);totalCoins+=reward.coins;
+   toast=reward.name+'：获得'+reward.rarity+'装备「'+reward.item+'」及金币 ×'+reward.coins;
+   beep(980,.18,'triangle');
+ }
+ toastTimer=4;updateHud();refreshBag();
+}
+function updateInteriorScene(dt){
+ const p=player;
+ p.blocking=!!keyActive('KeyK');
+ Object.keys(foodBuffs).forEach(k=>foodBuffs[k]=Math.max(0,foodBuffs[k]-dt));
+ p.inv=Math.max(0,p.inv-dt);p.atk=Math.max(0,p.atk-dt);p.attackAnim=Math.max(0,p.attackAnim-dt);
+ p.walkPhase+=Math.abs(p.vx)*dt*.055;p.attackCd=Math.max(0,p.attackCd-dt);
+ const left=keyActive('ArrowLeft')||keyActive('KeyA'),right=keyActive('ArrowRight')||keyActive('KeyD'),jump=keyActive('Space')||keyActive('ArrowUp')||keyActive('KeyW');
+ const speed=foodBuffs.speed>0?268:220;
+ if(left){p.vx=-speed;p.face=-1}else if(right){p.vx=speed;p.face=1}else p.vx*=Math.pow(.001,dt);
+ if(jump&&p.ground){p.vy=-500;p.ground=false}
+ p.vy+=1250*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(0,Math.min(worldW-p.w,p.x));
+ // Lever opens a gate and creates a traversable route to the secret side room.
+ if(sceneGateOpen===false&&sceneSwitch&&sceneSwitch.used)sceneGateOpen=true;
+ const gate={x:555,y:0,w:24,h:470};
+ // The sealed stone gate blocks the entire passage, including jumps and double-jumps.
+ // It only becomes passable after the nearby lever is activated with E.
+ if(!sceneGateOpen&&p.x<gate.x+gate.w&&p.x+p.w>gate.x){
+   if(p.vx>0)p.x=gate.x-p.w;
+   else if(p.vx<0)p.x=gate.x+gate.w;
+   p.vx=0;
+   if(p.x+p.w>gate.x&&p.x<gate.x+gate.w)p.x=player.face>0?gate.x-p.w:gate.x+gate.w;
+ }
+ p.ground=false;
+ for(const pl of platforms){if(p.x+p.w>pl.x&&p.x<pl.x+pl.w&&p.y+p.h>=pl.y&&p.y+p.h<=pl.y+24&&p.vy>=0){p.y=pl.y-p.h;p.vy=0;p.ground=true}}
+ // The elite guardian patrols the chamber and attacks only when approached.
+ if(sceneElite&&sceneElite.alive){
+   const e=sceneElite,dx=(p.x+p.w/2)-(e.x+e.w/2);
+   if(Math.abs(dx)<260){e.face=dx<0?-1:1;e.x+=e.face*48*dt}
+   e.x=Math.max(575,Math.min(790,e.x));
+   e.hit=Math.max(0,e.hit-dt);e.attackCd-=dt;
+   if(Math.abs(dx)<54&&Math.abs(p.y-e.y)<55&&e.attackCd<=0){
+     if(!(p.blocking&&p.face===-e.face)){hurt(e.x+e.w/2)}
+     else hurt(e.x+e.w/2);
+     e.attackCd=1.35;
+   }
+ }
+ scenePotions.forEach(q=>{if(!q.got&&Math.abs(p.x+p.w/2-q.x)<24&&Math.abs(p.y+p.h/2-q.y)<35){q.got=true;p.potions=(p.potions||0)+1;toast='获得治疗药水！已放入背包，按 Q 使用';toastTimer=3;beep(720,.14,'sine');updateHud();refreshBag()}});
+ sceneChests.forEach(c=>{
+   if(!c.opened&&Math.abs(p.x+p.w/2-c.x)<38&&Math.abs(p.y-c.y)<90&&keyActive('KeyE')&&!shopKeyLatch){
+     shopKeyLatch=true;openSceneChest(c);
+   }
+ });
+ if(sceneSecretChest&&!sceneSecretChest.opened&&sceneWalls.every(w=>w.broken)&&Math.abs(p.x+p.w/2-sceneSecretChest.x)<40&&keyActive('KeyE')&&!shopKeyLatch){
+   shopKeyLatch=true;sceneSecretChest.opened=true;
+   const name=bonusGearByLevel[level][(level+1)%3],item=makeItem(name,true,'传说');inventory.push(item);
+   toast='秘密房间发现传说装备：'+name+'！';toastTimer=4;beep(1100,.22,'triangle');updateHud();refreshBag();
+ }
+ if(sceneSwitch&&!sceneSwitch.used&&Math.abs(p.x+p.w/2-sceneSwitch.x)<48&&Math.abs(p.y-420)<70&&keyActive('KeyE')&&!shopKeyLatch){
+   shopKeyLatch=true;sceneSwitch.used=true;sceneGateOpen=true;
+   toast='机关启动！石门开启，通往隐藏区域';toastTimer=3;beep(600,.18,'triangle');
+ }
+ if(keyActive('KeyE')&&!cookKeyLatch&&!shopKeyLatch&&Math.abs((p.x+p.w/2)-122)<58&&Math.abs(p.y-420)<85){cookKeyLatch=true;shopKeyLatch=true;openCook()}
+ if(!keyActive('KeyE'))cookKeyLatch=false;
+ if(keyActive('KeyE')&&!shopKeyLatch&&p.x<95){shopKeyLatch=true;leaveScene()}
+ if(!keyActive('KeyE')){shopKeyLatch=false;cookKeyLatch=false;}
+ if(keyActive('KeyQ')&&!potionKeyLatch){potionKeyLatch=true;if((p.potions||0)>0&&p.hp<p.maxHp){p.potions--;p.hp=Math.min(p.maxHp,p.hp+2);toast='使用治疗药水：恢复2点生命';toastTimer=2;beep(660,.15,'sine');updateHud()}}
+ if(!keyActive('KeyQ'))potionKeyLatch=false;
+ if(keyActive('KeyJ')&&!p.blocking&&!sceneAttackLatch){sceneAttackLatch=true;attack()}
+ if(!keyActive('KeyJ'))sceneAttackLatch=false;
+ toastTimer=Math.max(0,toastTimer-dt);
+}
+function drawInteriorScene(){
+ const l=levels[level];
+ rect(0,0,W,H,'#151b27');
+ // layered cavern/ruin backdrop
+ for(let i=0;i<12;i++){rect(i*86,75+(i%3)*24,78,4,shade(l.ground,18));rect(i*86+25,90+(i%4)*20,5,90,shade(l.far,-12))}
+ rect(0,455,W,85,'#292b31');rect(0,455,W,5,l.accent);
+ for(let x=20;x<W;x+=72){rect(x,460,34,5,shade(l.ground,18));rect(x+12,478,3,18,'#171b23')}
+ platforms.forEach(pl=>{rect(pl.x-camera,pl.y,pl.w,pl.h,l.ground);rect(pl.x-camera,pl.y,pl.w,4,l.accent)});
+ // Camp cooking pot in every explorable chamber.
+ rect(105,420,34,28,'#55545a');rect(110,411,24,12,'#77747a');rect(116,406,12,7,'#c28b4d');rect(120,399,4,9,'#d9b56c');
+ text('烹饪锅 · E',92,390,10,'#ffd99b');
+ // exit doorway
+ rect(8,370,52,100,'#59483c');rect(15,382,38,88,'#171a25');text('出口 E',6,355,11,'#f0d6a4');
+ // Breakable hidden wall and locked secret chamber.
+ sceneWalls.forEach(w=>{if(w.broken)return;const x=w.x-camera;rect(x,w.y,w.w,w.h,'#615a57');rect(x+5,w.y+12,5,24,'#8b8178');rect(x+24,w.y+38,6,28,'#8b8178');text('可破坏',x-10,w.y-8,8,'#d7c7b1');if(w.hp<3)text('裂痕 '+w.hp,x-2,w.y+58,8,'#f0b08c')});
+ if(!sceneGateOpen){rect(555-camera,0,24,470,'#78634c');rect(560-camera,0,7,465,'#b28c58');rect(552-camera,342,30,12,'#b28c58')}
+ if(sceneSwitch){rect(sceneSwitch.x-9,420,18,18,sceneSwitch.used?'#72a67a':'#bd9456');rect(sceneSwitch.x-3,403,6,17,'#d8c39a');text(sceneSwitch.used?'石门已开启':'机关 E',sceneSwitch.x-30,393,9,'#ffe2a0')}
+ // chests
+ sceneChests.forEach(c=>{
+   const x=c.x-camera;
+   rect(x-17,c.y-4,34,23,c.opened?'#554c42':'#8a633d');rect(x-19,c.y-8,38,9,c.opened?'#665b50':'#c59a56');
+   rect(x-3,c.y-6,6,19,'#e0bd75');rect(x-12,c.y+4,24,3,'#49352c');
+   if(!c.opened)text('宝箱 · E',x-28,c.y-18,9,'#ffe2a0');else text('已开启',x-18,c.y-18,9,'#b8b1a4');
+ });
+ if(sceneElite&&sceneElite.alive){
+   const e=sceneElite,x=e.x-camera,y=e.y;
+   rect(x+5,y+10,28,29,'#49424a');rect(x+9,y,20,15,'#8a7666');rect(x+5,y+4,8,5,'#c6a36d');rect(x+25,y+4,8,5,'#c6a36d');
+   poly([[x+5,y+9],[x-2,y-7],[x+13,y+2]],'#b9a17b');poly([[x+28,y+9],[x+39,y-7],[x+23,y+2]],'#b9a17b');
+   rect(x+9,y+18,5,4,'#ffb45e');rect(x+24,y+18,5,4,'#ffb45e');
+   rect(x,y-12,38,4,'#332b30');rect(x,y-12,38*(e.hp/e.max),4,'#b84d4d');text('精英守卫 '+e.hp+'/'+e.maxHp,x-8,y-20,9,'#f2c68b');
+ }
+ if(sceneSecretChest){const c=sceneSecretChest,x=c.x-camera;rect(x-17,c.y-4,34,23,c.opened?'#554c42':'#8b6c3e');rect(x-19,c.y-8,38,9,'#e1bd68');rect(x-3,c.y-6,6,19,'#fff0a4');if(!c.opened)text('传说宝箱 · E',x-36,c.y-18,9,'#ffe69b');}
+ scenePotions.forEach(q=>{if(q.got)return;const x=q.x-camera;rect(x-5,q.y-9,10,18,'#8e3e4a');rect(x-3,q.y-13,6,5,'#d9c49a');rect(x-2,q.y-5,4,8,'#ef9b9b');text('药水',x-14,q.y-20,9,'#f7c8c8')});
+ // Draw the same detailed armored hero, equipped armor, cloak, weapon and combat animation as the main map.
+ let p=player,x=Math.round(p.x-camera),baseY=Math.round(p.y),step=Math.sin(p.walkPhase),y=baseY+(Math.abs(p.vx)>18&&p.ground?Math.round(Math.abs(step)*1.2):0);
+ if(p.inv>0&&Math.floor(p.inv*15)%2===0)ctx.globalAlpha=.4;
+ const armorName=itemName(equipped.armor);
+ const armorTint=armorName==='寒晶胸甲'?'#668f9e':armorName==='荆棘护甲'?'#596b43':armorName?'#76565b':'#35495b';
+ const cloakTint=hasAbility('veil')?'#61516d':'#252a32';
+ // Long weathered cloak and narrow silhouette
+ poly([[x+7,y+12],[x+21,y+12],[x+25,y+35],[x+19,y+38],[x+5,y+35]],cloakTint);
+ // torso, layered leather/plate cuirass
+ poly([[x+8,y+12],[x+11,y+10],[x+20,y+10],[x+23,y+15],[x+21,y+30],[x+8,y+30],[x+6,y+16]],armorTint);
+ rect(x+9,y+16,12,3,shade(armorTint,25));rect(x+10,y+22,10,2,'#b08a59');rect(x+13,y+24,4,4,'#c3a36c');
+ // Armor silhouette changes by equipped chest piece.
+ if(armorName==='荆棘护甲'){
+   poly([[x+6,y+14],[x+10,y+10],[x+13,y+15],[x+10,y+21]],'#78905a');
+   poly([[x+21,y+13],[x+25,y+16],[x+22,y+22],[x+18,y+16]],'#78905a');
+   for(let k=0;k<3;k++)poly([[x+7+k*6,y+13],[x+10+k*6,y+7],[x+12+k*6,y+15]],'#a4a06a');
+ }else if(armorName==='寒晶胸甲'){
+   poly([[x+8,y+13],[x+13,y+11],[x+14,y+20],[x+9,y+24]],'#a8d4d8');
+   poly([[x+20,y+13],[x+15,y+11],[x+14,y+20],[x+20,y+24]],'#a8d4d8');
+   rect(x+13,y+15,3,7,'#e0f0e9');rect(x+11,y+25,7,2,'#7ec1ce');
+ }else if(armorName){
+   rect(x+8,y+13,15,4,'#b58a70');rect(x+10,y+18,11,2,'#d2b18b');
+ }
+ // shoulder plates and bracers
+ poly([[x+5,y+13],[x+10,y+11],[x+12,y+17],[x+7,y+19]],'#8c795f');
+ poly([[x+20,y+12],[x+24,y+14],[x+23,y+20],[x+19,y+18]],'#8c795f');
+ rect(x+5,y+19,4,8,'#55473e');rect(x+21,y+19,4,8,'#55473e');
+ // small head under a closed hood/helmet; adult body proportions
+ rect(x+10,y+3,9,9,'#9a765e');rect(x+8,y+1,13,5,'#252a32');
+ poly([[x+7,y+5],[x+11,y-1],[x+20,y+1],[x+23,y+7],[x+19,y+5],[x+10,y+6]],'#39424a');
+ rect(x+12,y+7,7,2,'#1c252d');rect(x+14,y+7,3,2,'#c5a56e');
+ // legs, split greaves and boots
+ poly([[x+9,y+29],[x+15,y+29],[x+14,y+38],[x+8,y+38]],'#4b4140');
+ poly([[x+16,y+29],[x+22,y+29],[x+23,y+38],[x+17,y+38]],'#514544');
+ rect(x+7,y+36,8,3,'#292a30');rect(x+17,y+36,9,3,'#292a30');
+ rect(x+8+Math.round(step*1.5),y+35,6,2,'#a38a66');rect(x+18-Math.round(step*1.5),y+35,6,2,'#a38a66');
+ const bootName=itemName(equipped.boots);
+ if(bootName==='黏液弹跳靴'){rect(x+6,y+34,9,4,'#659b65');rect(x+17,y+34,9,4,'#659b65');rect(x+8,y+37,5,2,'#a8d88b');rect(x+19,y+37,5,2,'#a8d88b')}
+ else if(bootName==='霜纹战靴'){poly([[x+6,y+33],[x+15,y+33],[x+14,y+39],[x+5,y+39]],'#83b9c6');poly([[x+17,y+33],[x+26,y+33],[x+27,y+39],[x+18,y+39]],'#83b9c6');rect(x+7,y+34,6,2,'#d8edf0');rect(x+19,y+34,6,2,'#d8edf0')}
+ else if(bootName){rect(x+6,y+33,9,5,'#92775a');rect(x+17,y+33,10,5,'#92775a');rect(x+7,y+35,7,2,'#c4a16b');rect(x+18,y+35,7,2,'#c4a16b')}
+ // Charm changes cloak trim and adds a visible worn token.
+ const charmName=itemName(equipped.charm);
+ if(charmName==='蝙蝠披风'||charmName==='幽魂斗篷'){poly([[x+5,y+14],[x+1,y+20],[x+4,y+34],[x+8,y+29]],charmName==='幽魂斗篷'?'#76658f':'#554767');rect(x+5,y+17,3,3,'#c5a56e')}
+ else if(charmName==='魔王冠冕'){rect(x+11,y+3,8,3,'#d4a451');rect(x+13,y,2,3,'#f0cf7c')}
+ // Weapon held in the right/left hand. Each weapon type has a distinct blade silhouette.
+ const weaponName=itemName(equipped.weapon),weaponColor=weaponName==='余烬长剑'?'#d88a4a':weaponName==='骨刃'?'#c7c0a9':weaponName==='魔王冠冕'?'#d8b56c':'#aab5b9';
+ const handX=x+(p.face===1?22:5),handY=y+22;
+ let swing=0;
+ if(p.attackAnim>0){
+   const progress=1-p.attackAnim/.32;
+   // eased sweep: raise the weapon, accelerate through the strike, then recover
+   const eased=progress<.62?(progress/.62)**1.35:1-((1-progress)/.38)**1.1;
+   swing=-1.05+eased*1.65;
+ }else swing=-.92+Math.sin(p.walkPhase)*.08;
+ ctx.save();ctx.translate(handX,handY);ctx.scale(p.face,1);ctx.rotate(swing);
+ // forearm and grip
+ rect(-2,-3,8,6,'#6e5141');rect(3,-2,5,4,'#b28b63');
+ if(weaponName==='余烬长剑'){
+   poly([[7,-3],[27,-4],[37,-1],[27,2],[7,3]],'#c7c8bf');poly([[9,-2],[28,-2],[33,-1],[10,0]],'#f2c18b');
+   rect(5,-5,3,10,'#b66c3e');rect(1,-1,6,3,'#5a433b');
+ }else if(weaponName==='骨刃'){
+   poly([[7,-3],[19,-5],[31,-2],[36,0],[29,3],[17,2],[8,2]],'#d8d0b7');
+   poly([[13,-2],[24,-3],[31,0],[20,1]],'#f1ead6');rect(5,-5,3,10,'#665044');
+ }else{
+   poly([[7,-3],[24,-4],[34,-1],[24,2],[7,3]],weaponColor);rect(6,-5,3,10,'#6e5141');rect(3,-1,8,3,'#b18a61');
+ }
+ ctx.restore();
+ if(p.blocking){
+   let sx=p.face===1?x+24:x-12;
+   poly([[sx+3,y+5],[sx+10,y+9],[sx+10,y+28],[sx+3,y+34],[sx-1,y+27],[sx-1,y+11]],'#9eabb0');
+   poly([[sx+4,y+9],[sx+7,y+12],[sx+7,y+26],[sx+3,y+29],[sx+1,y+24],[sx+1,y+13]],'#405767');
+   rect(sx+3,y+15,3,9,'#c5a56e');
+ }
+ if(p.attackAnim>0){
+   const progress=1-p.attackAnim/.32;
+   if(progress>.18&&progress<.82){
+     ctx.save();ctx.globalAlpha=.62*(1-Math.abs(progress-.5)*1.7);
+     ctx.strokeStyle=weaponName==='余烬长剑'?'#ffb66d':weaponName==='骨刃'?'#e4e0cf':'#d9e2e4';
+     ctx.lineWidth=2;ctx.beginPath();
+     const arcX=x+(p.face===1?20:7),arcY=y+22;
+     ctx.arc(arcX,arcY,29,p.face===1?-1.25:-1.9,p.face===1?.45:1.9,p.face===-1);
+     ctx.stroke();ctx.restore();
+   }
+ }
+ ctx.globalAlpha=1;
+ text('探索：'+sceneName,22,34,16,'#e7d2a9');
+ text('J 挥砍 · E 开箱/机关/烹饪/返回 · Q 使用药水',22,58,11,'#e5dfd0');
+ ctx.globalAlpha=1;
+}
+
+function render(){drawBackground();drawWorld()}
+let runtimeErrorCount=0,lastGoodFrame=0;
+function loop(ts){
+ let dt=Math.min(.033,Math.max(0,(ts-last)/1000||0));last=ts;
+ try{
+   update(dt);
+   render();
+   lastGoodFrame=ts;
+ }catch(err){
+   runtimeErrorCount++;
+   console.error('游戏帧运行异常：',err);
+   // Recover from transient state errors instead of letting the game freeze forever.
+   keys.ArrowLeft=keys.ArrowRight=keys.ArrowUp=keys.Space=false;
+   keys.KeyA=keys.KeyD=keys.KeyW=keys.KeyJ=keys.KeyK=keys.KeyE=keys.KeyQ=false;
+   if(runtimeErrorCount>=3){
+     paused=true;
+     const msg=document.getElementById('runtimeStatus');
+     if(msg){msg.textContent='检测到运行异常。请点击“恢复游戏”继续；若反复出现，请重新开始本关。';msg.style.display='block'}
+   }
+ }
+ requestAnimationFrame(loop);
+}
+
+// Touch controls for mobile browsers and embedded mini-app webviews.
+const touchButtons=[...document.querySelectorAll('#touchControls [data-key]')];
+function keyActive(code){return !!keys[code]||(tapUntil[code]||0)>performance.now()}
+function releaseTouchKeys(){
+ touchButtons.forEach(b=>{keys[b.dataset.key]=false;b.classList.remove('pressed')});
+}
+touchButtons.forEach(btn=>{
+ const code=btn.dataset.key;
+ const down=e=>{if(e.cancelable)e.preventDefault();keys[code]=true;tapUntil[code]=performance.now()+260;btn.classList.add('pressed');try{if(e.pointerId!==undefined)btn.setPointerCapture(e.pointerId)}catch(_){}};
+ const up=e=>{if(e&&e.cancelable)e.preventDefault();keys[code]=false;btn.classList.remove('pressed')};
+ // Pointer Events (modern browsers)
+ btn.addEventListener('pointerdown',down,{passive:false});
+ btn.addEventListener('pointerup',up,{passive:false});
+ btn.addEventListener('pointercancel',up,{passive:false});
+ btn.addEventListener('lostpointercapture',()=>up());
+ // Touch Events fallback (embedded mini-program WebViews)
+ btn.addEventListener('touchstart',down,{passive:false});
+ btn.addEventListener('touchend',up,{passive:false});
+ btn.addEventListener('touchcancel',up,{passive:false});
+ // Mouse fallback for desktop testing
+ btn.addEventListener('mousedown',down);
+ btn.addEventListener('mouseup',up);
+ btn.addEventListener('mouseleave',e=>{if(keys[code])up(e)});
+ btn.addEventListener('click',e=>{
+   if(e.cancelable)e.preventDefault();
+   tapUntil[code]=performance.now()+220;
+   // A click-only preview surface may not deliver pointerdown/up to the embedded page.
+   if(code==='ArrowLeft'||code==='ArrowRight'||code==='Space'){
+     keys[code]=true;
+     btn.classList.add('pressed');
+     setTimeout(()=>{keys[code]=false;btn.classList.remove('pressed')},180);
+   }
+ });
+ btn.setAttribute('tabindex','0');
+});
+window.addEventListener('blur',releaseTouchKeys);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseTouchKeys()});
+document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;tapUntil[e.code]=performance.now()+260;if(e.code==='KeyP'&&document.getElementById('bagOverlay').classList.contains('hidden')&&!document.getElementById('menu').classList.contains('hidden')){paused=!paused}});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+window.addEventListener('blur',()=>{Object.keys(keys).forEach(k=>keys[k]=false);Object.keys(tapUntil).forEach(k=>delete tapUntil[k])});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){Object.keys(keys).forEach(k=>keys[k]=false);Object.keys(tapUntil).forEach(k=>delete tapUntil[k])}});
+document.getElementById('start').addEventListener('click',()=>{try{reset();document.getElementById('menu').classList.add('hidden');beep(500,.1)}catch(err){console.error(err);alert('游戏启动失败：'+err.message)}});
+document.getElementById('restart').onclick=()=>reset();
+document.getElementById('recover').onclick=()=>{
+ Object.keys(keys).forEach(k=>keys[k]=false);
+ Object.keys(tapUntil).forEach(k=>delete tapUntil[k]);
+ touchButtons?.forEach(b=>b.classList.remove('pressed'));
+ document.querySelectorAll('.overlay').forEach(el=>{
+   if(['menu','message'].includes(el.id))return;
+   if(el.id==='bagOverlay'||el.id==='shopOverlay'||el.id==='cookOverlay'||el.id==='purifyChoice')el.classList.add('hidden');
+ });
+ paused=false;activeCook=false;activeMerchant=null;
+ document.getElementById('runtimeStatus').style.display='none';
+ runtimeErrorCount=0;last=performance.now();
+};
+
+document.getElementById('sound').onclick=e=>{sound=!sound;e.target.textContent='音效：'+(sound?'开':'关')};
+document.getElementById('start').focus();
+document.getElementById('menu').classList.remove('hidden');document.getElementById('message').classList.add('hidden');reset();requestAnimationFrame(loop);
+})();
+</script>
+
+<style id="android-tv-layout">
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#080a10}
+#game,canvas{max-width:100vw;max-height:100vh}
+.touch-controls{display:none!important}
+.bottom{font-size:clamp(14px,1.25vw,22px)!important;gap:18px!important}
+.bottom button,.panel button,.bagpanel button{font-size:clamp(16px,1.35vw,24px)!important;padding:12px 22px!important;min-width:100px;min-height:48px}
+.panel,.bagpanel{max-width:min(86vw,1100px)!important;max-height:84vh!important;overflow:auto!important}
+.panel h2,.bagpanel h2{font-size:clamp(26px,2.3vw,42px)!important}
+.panel p,.bagpanel p,.gearrow small{font-size:clamp(15px,1.15vw,21px)!important;line-height:1.5}
+button:focus,[tabindex]:focus{outline:4px solid #f2c46b!important;outline-offset:3px}
+.gearrow{padding:14px!important}
+</style>
+<script id="android-tv-gamepad-bridge">
+(function(){
+  window.tvGamepad=function(code,down){
+    const ev=new KeyboardEvent(down?'keydown':'keyup',{key:code,code:code,bubbles:true,cancelable:true,repeat:false});
+    document.dispatchEvent(ev);
+    if(down && (code==='Space'||code==='Enter') && !document.getElementById('menu').classList.contains('hidden')){
+      const start=document.getElementById('start'); if(start)start.click();
+    }
+    if(down && code==='Escape'){
+      const bag=document.getElementById('bagOverlay');
+      const cook=document.getElementById('cookOverlay');
+      if(bag&&!bag.classList.contains('hidden')){document.getElementById('closeBag')?.click();return}
+      if(cook&&!cook.classList.contains('hidden')){document.getElementById('closeCook')?.click();return}
+    }
+  };
+  document.addEventListener('DOMContentLoaded',()=>{
+    if(window.TVPad)window.TVPad.ready();
+    const start=document.getElementById('start');if(start){start.setAttribute('tabindex','0');start.focus()}
+  });
+})();
+
+// Android TV gamepad support: Northen Apollo 2 / standard Android gamepad mapping.
+(()=>{
+ const gpKeys=new Set();
+ const setKey=(code,on)=>{if(on&&!gpKeys.has(code)){gpKeys.add(code);document.dispatchEvent(new KeyboardEvent('keydown',{code,key:code==='Space'?' ':code, bubbles:true}));}
+   else if(!on&&gpKeys.has(code)){gpKeys.delete(code);document.dispatchEvent(new KeyboardEvent('keyup',{code,key:code==='Space'?' ':code,bubbles:true}));}};
+ const btn=(g,i)=>!!(g.buttons[i]&&g.buttons[i].pressed);
+ let lastMenu=0;
+ function poll(){
+   const pads=navigator.getGamepads?navigator.getGamepads():[];
+   let g=null;for(const p of pads){if(p&&p.connected){g=p;break;}}
+   const active=new Set();
+   if(g){
+     const ax=g.axes||[];const x=ax[0]||0,y=ax[1]||0;
+     if(x<-.35)active.add('ArrowLeft'); if(x>.35)active.add('ArrowRight');
+     if(y<-.55)active.add('ArrowUp'); if(y>.55)active.add('ArrowDown');
+     // D-pad is commonly exposed as buttons 12-15.
+     if(btn(g,12))active.add('ArrowUp'); if(btn(g,13))active.add('ArrowDown');
+     if(btn(g,14))active.add('ArrowLeft'); if(btn(g,15))active.add('ArrowRight');
+     if(btn(g,0))active.add('Space');       // A: jump
+     if(btn(g,1))active.add('Escape');      // B: cancel/back
+     if(btn(g,2))active.add('KeyJ');        // X: attack
+     if(btn(g,3))active.add('KeyK');        // Y: block/reflect
+     if(btn(g,4))active.add('KeyQ');        // LB: potion
+     if(btn(g,5))active.add('KeyE');        // RB: interact
+     if(btn(g,8))active.add('KeyB');        // View/Select: backpack
+     if(btn(g,9))active.add('KeyP');        // Menu/Start: pause
+     // LT/RT intentionally left unmapped until the game implements weapon/special actions.
+   }
+   for(const code of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Escape','KeyJ','KeyK','KeyQ','KeyE','KeyB','KeyP'])setKey(code,active.has(code));
+   requestAnimationFrame(poll);
+ }
+ window.addEventListener('gamepadconnected',()=>{document.body.classList.add('gamepad-connected')});
+ requestAnimationFrame(poll);
+})();
+
+</script>
+
+</body></html>
