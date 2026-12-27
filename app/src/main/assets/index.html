@@ -1253,12 +1253,25 @@ button:focus,[tabindex]:focus{outline:4px solid #f2c46b!important;outline-offset
 </style>
 <script id="android-tv-gamepad-bridge">
 (function(){
+  const menuVisible=()=>{const m=document.getElementById('menu');return !!m&&!m.classList.contains('hidden')};
+  const emit=(code,down)=>{
+    const key=code==='Space'?' ':code==='Enter'?'Enter':code;
+    document.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{key,code,bubbles:true,cancelable:true,repeat:false}));
+  };
   window.tvGamepad=function(code,down){
-    const ev=new KeyboardEvent(down?'keydown':'keyup',{key:code,code:code,bubbles:true,cancelable:true,repeat:false});
-    document.dispatchEvent(ev);
-    if(down && (code==='Space'||code==='Enter') && !document.getElementById('menu').classList.contains('hidden')){
-      const start=document.getElementById('start'); if(start)start.click();
+    // Android TV remote OK / gamepad A confirms the menu; in-game it jumps.
+    if(code==='Enter'){
+      if(down){
+        if(menuVisible()){
+          const start=document.getElementById('start');
+          if(start){start.click();return;}
+        }
+        emit('Space',true);
+      }else if(!menuVisible()) emit('Space',false);
+      return;
     }
+    emit(code,down);
+    if(down && code==='Space' && menuVisible()) document.getElementById('start')?.click();
     if(down && code==='Escape'){
       const bag=document.getElementById('bagOverlay');
       const cook=document.getElementById('cookOverlay');
@@ -1275,8 +1288,16 @@ button:focus,[tabindex]:focus{outline:4px solid #f2c46b!important;outline-offset
 // Android TV gamepad support: Northen Apollo 2 / standard Android gamepad mapping.
 (()=>{
  const gpKeys=new Set();
- const setKey=(code,on)=>{if(on&&!gpKeys.has(code)){gpKeys.add(code);document.dispatchEvent(new KeyboardEvent('keydown',{code,key:code==='Space'?' ':code, bubbles:true}));}
-   else if(!on&&gpKeys.has(code)){gpKeys.delete(code);document.dispatchEvent(new KeyboardEvent('keyup',{code,key:code==='Space'?' ':code,bubbles:true}));}};
+ const setKey=(code,on)=>{
+  if(on&&!gpKeys.has(code)){
+   gpKeys.add(code);
+   if(code==='Enter'&&menuVisible()) document.getElementById('start')?.click();
+   else document.dispatchEvent(new KeyboardEvent('keydown',{code:code==='Enter'?'Space':code,key:code==='Space'||code==='Enter'?' ':code,bubbles:true}));
+  }else if(!on&&gpKeys.has(code)){
+   gpKeys.delete(code);
+   if(code!=='Enter'||!menuVisible()) document.dispatchEvent(new KeyboardEvent('keyup',{code:code==='Enter'?'Space':code,key:code==='Space'||code==='Enter'?' ':code,bubbles:true}));
+  }
+ };
  const btn=(g,i)=>!!(g.buttons[i]&&g.buttons[i].pressed);
  let lastMenu=0;
  function poll(){
@@ -1290,7 +1311,7 @@ button:focus,[tabindex]:focus{outline:4px solid #f2c46b!important;outline-offset
      // D-pad is commonly exposed as buttons 12-15.
      if(btn(g,12))active.add('ArrowUp'); if(btn(g,13))active.add('ArrowDown');
      if(btn(g,14))active.add('ArrowLeft'); if(btn(g,15))active.add('ArrowRight');
-     if(btn(g,0))active.add('Space');       // A: jump
+     if(btn(g,0))active.add('Enter');      // A: confirm menu / jump in-game
      if(btn(g,1))active.add('Escape');      // B: cancel/back
      if(btn(g,2))active.add('KeyJ');        // X: attack
      if(btn(g,3))active.add('KeyK');        // Y: block/reflect
@@ -1300,7 +1321,7 @@ button:focus,[tabindex]:focus{outline:4px solid #f2c46b!important;outline-offset
      if(btn(g,9))active.add('KeyP');        // Menu/Start: pause
      // LT/RT intentionally left unmapped until the game implements weapon/special actions.
    }
-   for(const code of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Escape','KeyJ','KeyK','KeyQ','KeyE','KeyB','KeyP'])setKey(code,active.has(code));
+   for(const code of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter','Space','Escape','KeyJ','KeyK','KeyQ','KeyE','KeyB','KeyP'])setKey(code,active.has(code));
    requestAnimationFrame(poll);
  }
  window.addEventListener('gamepadconnected',()=>{document.body.classList.add('gamepad-connected')});
