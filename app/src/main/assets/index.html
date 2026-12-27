@@ -1287,6 +1287,7 @@ button:focus,[tabindex]:focus{outline:4px solid #f2c46b!important;outline-offset
 
 // Android TV gamepad support: Northen Apollo 2 / standard Android gamepad mapping.
 (()=>{
+ const menuVisible=()=>{const m=document.getElementById('menu');return !!m&&!m.classList.contains('hidden')};
  const gpKeys=new Set();
  const setKey=(code,on)=>{
   if(on&&!gpKeys.has(code)){
