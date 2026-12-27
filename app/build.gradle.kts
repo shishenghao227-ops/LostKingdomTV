@@ -11,8 +11,8 @@ android {
         applicationId = "com.kingdom.tv"
         minSdk = 23
         targetSdk = 28
-        versionCode = 1
-        versionName = "1.0-TV"
+        versionCode = 2
+        versionName = "1.1-TV"
     }
 
     compileOptions {
